@@ -60,7 +60,18 @@ function chmodBestEffort(path: string, mode: number): void {
 }
 
 function ensureDir(path: string): void {
-  mkdirSync(path, { mode: 0o755, recursive: true });
+  try {
+    mkdirSync(path, { mode: 0o755, recursive: true });
+  } catch (error) {
+    /* mkdir on an already-existing directory owned by root throws
+       EACCES when the parent is not writable (the kernel checks the
+       parent's write permission before the existence check) — but if
+       the directory is already there, there is nothing to create.
+       Only a real failure (the directory is missing and cannot be
+       created) kills the run. */
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code !== 'EEXIST' && !(code === 'EACCES' && existsSync(path))) throw error;
+  }
   chmodBestEffort(path, 0o755);
 }
 
