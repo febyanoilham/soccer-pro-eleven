@@ -57,6 +57,21 @@ button{cursor:pointer;font-family:inherit}
 .flash{animation:flash .18s}
 @keyframes flash{from{filter:brightness(2)}to{filter:brightness(1)}}
 .teamGrid{display:grid;grid-template-columns:repeat(5,216px);gap:8px;width:1112px;margin:0 auto;justify-content:center}
+.setupRow{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:0 auto 8px;font-size:13px}
+.setupRow .setupLbl{font-weight:bold;color:#ffd94d;margin-left:14px}
+.setupRow .setupLbl:first-child{margin-left:0}
+.setupBtn{border:2px solid #3fae5a;background:#123a22;color:#fff;border-radius:6px;padding:4px 12px;font-size:13px}
+.setupBtn:hover{background:#1d5c2e}
+.setupBtn.sel{border-color:#ffd94d;outline:2px solid #ffd94d;background:#1d5c2e}
+#setupBlurb{font-size:12px;color:#9fc3e8;margin:0 auto 10px;max-width:900px;text-align:center}
+.cupBracket{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin:10px auto;max-width:1100px}
+.cupCol{flex:1;background:#0d2137;border:2px solid #3fae5a;border-radius:8px;padding:10px}
+.cupCol h3{font-size:13px;color:#ffd94d;margin:0 0 8px;text-align:center}
+.cupTie{background:#123a22;border:2px solid #2b7a45;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px;text-align:center}
+.cupTie.cupYours{border-color:#ffd94d}
+.cupTie .cupWin{color:#ffd94d;font-weight:bold}
+.events{position:absolute;top:8px;right:8px;z-index:8;width:300px;font-size:11px;color:#dce9f5;text-align:right;pointer-events:none}
+.events div{background:rgba(13,33,55,.75);border:1px solid #2b7a45;border-radius:4px;padding:2px 6px;margin-bottom:3px}
 .teamPick{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;height:28px}
 .teamPick .pick{border:2px solid #3fae5a;border-radius:6px;padding:0 10px;background:#123a22;height:28px;line-height:28px;white-space:nowrap;display:inline-flex;align-items:center}
 .teamPick .pick b{color:#ffd94d}
@@ -73,6 +88,17 @@ button{cursor:pointer;font-family:inherit}
 .teamBtn .tagAway{color:#fff;background:#1d5c2e;border:1px solid #7db8ff}
 .formation{font-family:monospace;font-size:13px;background:#0d2137;border:2px solid #3fae5a;border-radius:8px;padding:10px 16px;color:#dce9f5;text-align:center;line-height:1.7;margin:0 auto 12px;width:420px}
 .formation b{color:#ffd94d}
+/* PENALTY SHOOTOUT overlay: the same .overlay frame as the menus, with a
+   shootout scoreboard line, one row of kick dots per team, and phase
+   blocks (aim / dive / result) that the script shows and hides. */
+#shootout h2{font-size:32px}
+#soScore{font-size:26px;font-weight:bold;color:#ffd94d;margin-bottom:6px}
+#soScore small{display:block;font-size:13px;color:#9fc3e8;font-weight:normal;margin-top:2px}
+.soKicks{font-size:20px;letter-spacing:6px;margin-bottom:8px}
+#soMsg{font-size:16px;min-height:48px}
+#soAimTxt{font-size:18px;font-weight:bold;color:#ffd94d;min-height:26px}
+#shootout .zoneBtn{min-width:120px}
+#shootout .zoneBtn.sel{outline:4px solid #ffd94d;background:#1d5c2e}
 </style></head>
 <body>
 <div id="wrap">
@@ -131,6 +157,7 @@ button{cursor:pointer;font-family:inherit}
 <div id="radar"><div class="lbl">RADAR</div><svg id="radarSvg" width="160" height="64"></svg></div>
 <div id="powerBar" class="hidden"><div id="powerFill"></div></div>
 <div id="dialogue"><b id="dlgName">Riko:</b> <span id="dlg">Tonight is the village final! Score into the right goal, defend our left goal. Let's go!</span></div>
+<div id="events" class="events"></div>
 <div id="goalBanner" class="hidden">GOAL! ⚽</div>
 <div id="superBanner" class="hidden">SUPER SHOT! 🔥</div>
 <div id="controls">
@@ -147,21 +174,25 @@ button{cursor:pointer;font-family:inherit}
 <div id="menu" class="overlay">
 <h1>SOCCER PRO<br>ELEVEN</h1>
 <p><b style="color:#ffd94d">WINNING ELEVEN STYLE • NES SOCCER 1985 MOVEMENT</b> — The village football final at midnight, under the floodlights.
-Pick your team from 10 village teams, set a 4-4-2 formation, and win the 2-minute match before the final whistle.</p>
+Pick your team from 10 village teams, set a 4-4-2 formation, and win the match before the final whistle.</p>
 <div class="btns"><button id="btnStart">▶ Exhibition Match</button><button id="btnMenuHelp" class="alt">? How to Play</button><button id="btnExit">Exit</button></div>
+<div class="btns" style="margin-top:10px"><button id="btnPractice" class="alt">⚽ Practice Penalties</button><button id="btnCup" class="alt">🏆 Village Cup</button></div>
 <p style="font-size:12px;color:#9fc3e8">Free • No internet • Keyboard + mouse • 10 original teams</p>
 </div>
 <div id="select" class="overlay hidden">
 <h2 style="font-size:22px">PICK YOUR TEAM — TEAM SELECT</h2>
 <div class="teamPick"><span class="pick">🏠 HOME: <b id="pickHome">Bintang Kampung</b></span><span class="pick">✈️ AWAY: <b id="pickAway">Elang Malam</b></span></div>
 <p style="font-size:13px;margin-bottom:10px">Click a team to pick <b style="color:#ffd94d">HOME</b>, then click another to pick the <b style="color:#ffd94d">AWAY</b> opponent. Home attacks to the right, Away attacks to the left.</p>
+<p id="cupNote" class="hidden" style="font-size:13px;color:#ffd94d">🏆 VILLAGE CUP: pick YOUR team — your Quarter-Final opponent is the next team by index. Win three ties to lift the cup!</p>
+<div class="setupRow"><span class="setupLbl">MATCH LENGTH</span><button id="btnLen1" class="setupBtn">1 min</button><button id="btnLen2" class="setupBtn sel">2 min</button><button id="btnLen3" class="setupBtn">3 min</button><span class="setupLbl">DIFFICULTY</span><button id="btnDiffA" class="setupBtn">Amateur</button><button id="btnDiffP" class="setupBtn sel">Pro</button><button id="btnDiffL" class="setupBtn">Legend</button></div>
+<p id="setupBlurb">Pro — the balanced match: the AI shoots every 3 seconds, the keeper covers his zone, the AI steals 1 in 4.</p>
 <div class="teamGrid" id="teamList"></div>
 <div class="btns" style="margin-top:12px"><button id="btnSelectStart" class="alt">▶ Start Match</button><button id="btnSelectBack">← Back</button></div>
 </div>
 <div id="help" class="overlay hidden">
 <h2>How to Play</h2>
 <div class="formation"><b>FORMASI 4-4-2</b><br>GK<br>DF &nbsp; DF &nbsp; DF &nbsp; DF<br>MF &nbsp; MF &nbsp; MF &nbsp; MF<br>FW &nbsp; FW<br><span style="font-size:12px">Home (red) attacks right • Away (blue) attacks left</span></div>
-<p><b>Goal:</b> score as many goals as you can into the right goal in 2 minutes. The left goal is ours — don't let them score.<br><br>
+<p><b>Goal:</b> score as many goals as you can into the right goal before the clock runs out (pick 1, 2 or 3 minutes on the team screen). The left goal is ours — don't let them score.<br><br>
 <b>Move (NES Soccer 1985 style):</b> <span class="kbd">WASD</span> or arrow keys <span class="kbd">↑↓←→</span> — both work. If the keys ever don't respond, click the pitch once to focus the game, then try again. Players move in 8 fixed directions (up, down, left, right, 4 diagonals), in straight lines, at a steady step speed with a smooth leg animation synced to your speed, stopping quickly when you release the key. The ball also moves in straight lines and the camera follows it step by step, like the 1985 NES game. The yellow arrow above the head = the player you control.<br>
 <b>Shoot:</b> hold <span class="kbd">Space</span> to fill the power bar, release to shoot. Low power = placed shot, high power = hard shot — even a low-power shot now reaches the goal from midfield. Aim up/down while holding Space to place it high or low inside the goal — a placed shot in the corner beats the keeper, but a straight shot at him gets saved, so aim for the corners! Or click on the pitch.<br>
 <b>Pass:</b> <span class="kbd">X</span> — short pass to a teammate in the direction you face. <span class="kbd">C</span> — through pass, the ball is played ahead of a running teammate.<br>
@@ -175,11 +206,54 @@ Pick your team from 10 village teams, set a 4-4-2 formation, and win the 2-minut
 <b>Speed:</b> speed 1 — walk 60 px/sec, sprint 96 px/sec, turns feel instant but still smooth. Opponents and teammates are just as fast, so the match stays balanced.<br>
 <b>🔥 Super Shot:</b> fill the <b>SKILL bar</b> (gold, under the scoreboard) with successful passes, sprinting while dribbling, and winning the ball back. When the bar is full (100%), press <span class="kbd">F</span> with the ball at your feet — the ball lights up, flies super fast, and 7 out of 10 Super Shots become goals (fixed pattern, the keeper can save it if already in the ball's path). After use, the bar goes back to 0.<br>
 <b>Pause:</b> <span class="kbd">P</span> or the Pause button.<br><br>
-<b>End:</b> when the clock runs out, the final whistle blows and the result screen appears: win, draw, or lose. The Play Again button restarts the match.</p>
+<b>End:</b> when the clock runs out, the final whistle blows and the result screen appears: win, draw, or lose. The Play Again button restarts the match.<br><br>
+<b>⚽ Penalty Shootout:</b> if the match ends in a draw, the result screen offers a penalty shootout — best of 5 kicks each, then sudden death if it is still level. On your kick, aim with <span class="kbd">←</span> / <span class="kbd">→</span> (left, centre or right — <span class="kbd">↑</span> / <span class="kbd">↓</span> aim centre) and press <span class="kbd">Space</span> to shoot. The keeper dives to one side on a fixed pattern: he saves it only if he dives to the same side you aimed at, so beat him by aiming where he is not. Watch the count: every 5th kick of a team aimed at a corner flies wild over the bar! On their kick, pick where your keeper dives (<span class="kbd">←</span> / <span class="kbd">→</span>, <span class="kbd">↑</span> / <span class="kbd">↓</span> to stay in the centre), then press <span class="kbd">Space</span> to let them shoot — a dive to the same side as their aim saves it. The #10 forward takes every penalty for his team, like a real final.</p>
+<p><b>Village Cup:</b> a knockout tournament — 8 teams, 3 rounds (Quarter-Final, Semi-Final, Final).<br>
+Pick your team from the main menu ("🏆 Village Cup"), then win three ties to lift the cup.<br>
+Your tie is always the first one in the round, marked with a yellow border in the bracket.<br>
+The other ties are not played: the stronger team wins them (higher power, 2-0, or 2-1 when the powers are close).<br>
+A draw in your tie goes to the penalty shootout, and the shootout winner takes the tie.<br>
+Lose one tie and you are out — but the bracket still crowns a champion without you.<br>
+Your Quarter-Final opponent is the next team after yours by index; the two teams left out sit this cup out.</p>
+<p><b>Match report:</b> when the match ends, the result screen shows the match report — shots, saves, steals and possession for each team.<br>
+A shot is any attempt at goal (a normal shot, a charged shot, a click-to-shoot, or the AI's wind-up shot); a pass or a goal kick is not a shot.<br>
+Possession is each team's share of the time the ball was owned — a loose ball counts for neither side.</p>
+<p><b>Match events:</b> the last 5 big moments (goals, saves, steals, shootout kicks, full time) are shown live at the top-right of the pitch, with the match minute, newest first.<br>
+The feed is text, so a screenshot tells the story of the match even without the commentary.</p>
+<p><b>Tips:</b> aim for the corners — a straight shot at the keeper gets saved.<br>
+Pass to the open man: the AI marks the ball carrier, so a quick pass beats the press.<br>
+Use Z (Auto-Chase) when you are far from the ball — it runs for you and wins it half the time.<br>
+Hold Shift to sprint, but watch your stamina: a tired player slows down.<br>
+Fill the skill bar with dribbles and passes, then press F for a Super Shot (70% goal chance).<br>
+On Amateur, the AI shoots rarely — learn the controls there, then move up to Pro.<br>
+In a shootout, watch the count: every 5th kick aimed at a corner flies wild.<br>
+In the Village Cup, win three ties — a draw goes to penalties, so practice them first.<br>
+Watch the keeper: he follows the ball, so a quick change of direction opens a corner.<br>
+The through pass (C) beats a high press — play it ahead of a running teammate.<br>
+After a save, the keeper throws it out — be ready to press the receiver.<br>
+A draw is not the end: the shootout is winnable — learn the keeper's dive pattern in Practice.</p>
 <div class="btns"><button id="btnHelpClose" class="alt">Close (Esc)</button></div>
 </div>
 <div id="pauseOv" class="overlay hidden"><h2>⏸ PAUSED</h2><p>Match paused. The clock stops, the ball stops.</p><div class="btns"><button id="btnResume" class="alt">Resume (P)</button><button id="btnRestart1">Restart</button></div></div>
-<div id="fulltime" class="overlay hidden"><h2 id="ftTitle">FULL TIME!</h2><p id="ftText"></p><div class="btns"><button id="btnRestart2" class="alt">Play Again</button><button id="btnMenu2">Main Menu</button></div></div>
+<div id="fulltime" class="overlay hidden"><h2 id="ftTitle">FULL TIME!</h2><p id="ftText"></p><div class="btns"><button id="btnShootout" class="alt hidden">⚽ Penalty Shootout</button><button id="btnRestart2" class="alt">Play Again</button><button id="btnMenu2">Main Menu</button></div></div>
+<div id="shootout" class="overlay hidden">
+<h2 id="soTitle">⚽ PENALTY SHOOTOUT</h2>
+<p id="soSub">The final ends level — settle it from the penalty spot! Best of 5 kicks each, then sudden death.</p>
+<div id="soScore"><span id="soScoreTxt">0 – 0</span><small id="soRound">Round 1 of 5 • Your kick</small></div>
+<div class="soKicks" id="soHomeKicks"></div>
+<div class="soKicks" id="soAwayKicks"></div>
+<p id="soMsg"></p>
+<p id="soAimTxt"></p>
+<div id="soAimBtns" class="btns"><button id="btnSoAimL" class="zoneBtn">◀ Aim left</button><button id="btnSoAimC" class="zoneBtn sel">Aim centre</button><button id="btnSoAimR" class="zoneBtn">Aim right ▶</button></div>
+<div id="soDiveBtns" class="btns hidden"><button id="btnSoDiveL" class="zoneBtn">🧤 Dive left</button><button id="btnSoDiveC" class="zoneBtn sel">Stay centre</button><button id="btnSoDiveR" class="zoneBtn">Dive right ▶</button></div>
+<div class="btns"><button id="btnSoKick">⚽ Take the kick (Space)</button><button id="btnSoNext" class="alt hidden">Next kick ▶ (Space)</button><button id="btnSoQuit">Quit to draw</button></div>
+</div>
+<div id="cup" class="overlay hidden">
+<h2>🏆 VILLAGE CUP</h2>
+<p id="cupMsg" style="font-size:14px">Eight teams, three rounds — win them all to lift the cup.</p>
+<div id="cupBracket" class="cupBracket"></div>
+<div class="btns"><button id="btnCupNext" class="alt">▶ Play Next Match</button><button id="btnCupMenu">← Back to Menu</button></div>
+</div>
 <div id="thanks" class="overlay hidden"><h2>Thanks for playing!</h2><p>Thanks for playing Soccer Pro Eleven. ⚽</p></div>
 </div>
 </div>
@@ -285,7 +359,24 @@ function clearSuperShot(){ superActive=false; trail=[]; }
    counter, so the two rates never mix. */
 const STEAL_RANGE=18, STEAL_SHIELD_TICKS=45, STEAL_COOLDOWN_TICKS=60;
 const STEAL_PATTERN=[1,0,0,1,0,0]; /* 2 of 6 steal attempts succeed — YOUR team (33%) */
-const AI_STEAL_PATTERN=[1,0,0,0]; /* 1 of 4 steal attempts succeed — the AI (25% = 33% x 0.75) */
+const AI_STEAL_PATTERN=[1,0,0,0]; /* 1 of 4 steal attempts succeed — the AI on Pro (25% = 33% x 0.75) */
+const AI_STEAL_EASY=[1,0,0,0,0,0]; /* Amateur: 1 of 6 ≈ 17% — the AI hardly ever steals it back */
+const AI_STEAL_HARD=[1,0,0]; /* Legend: 1 of 3 ≈ 33% — the AI steals as often as your team */
+/* MATCH SETUP (team-select screen): match length in minutes and
+   difficulty. Pro is the default and the old behaviour exactly (AI
+   shoots every 180 ticks = 3s, keeper catch radius 16px, AI steals
+   1 in 4). Amateur is gentler (AI shoots every 300 ticks = 5s,
+   keeper reach 12px, AI steals 1 in 6); Legend is harder (AI shoots
+   every 120 ticks = 2s, keeper reach 20px, AI steals 1 in 3).
+   The settings live in matchLenMin / diffName and are read where
+   they are used, so a match started from a sim with the defaults
+   behaves exactly like before. */
+let matchLenMin=2, diffName='Pro';
+const DIFFS={
+  Amateur:{aiShotEvery:300, gkCatch:12, aiSteal:AI_STEAL_EASY, blurb:'Amateur — a gentle match: the AI shoots every 5 seconds, the keeper covers less of the goal, the AI steals 1 in 6.'},
+  Pro:{aiShotEvery:180, gkCatch:16, aiSteal:AI_STEAL_PATTERN, blurb:'Pro — the balanced match: the AI shoots every 3 seconds, the keeper covers his zone, the AI steals 1 in 4.'},
+  Legend:{aiShotEvery:120, gkCatch:20, aiSteal:AI_STEAL_HARD, blurb:'Legend — a hard match: the AI shoots every 2 seconds, the keeper covers more of the goal, the AI steals 1 in 3.'},
+};
 let stealAttempt=0, aiStealAttempt=0, carrierSinceTick=0, lastOwnerSeen='home', stealCooldownById={};
 function trySteal(defender, ownerSide){
   if(ball.owner!==ownerSide) return false;
@@ -308,10 +399,12 @@ function trySteal(defender, ownerSide){
      AI_STEAL_PATTERN (1 of 4 = 25%) on their own counter; your team uses
      STEAL_PATTERN (2 of 6 = 33%). Separate counters so the rates never mix. */
   let ok;
-  if(defender.team==='away'){ aiStealAttempt++; ok=AI_STEAL_PATTERN[(aiStealAttempt-1)%AI_STEAL_PATTERN.length]===1; }
+  if(defender.team==='away'){ aiStealAttempt++; const pat=DIFFS[diffName].aiSteal; ok=pat[(aiStealAttempt-1)%pat.length]===1; }
   else { stealAttempt++; ok=STEAL_PATTERN[(stealAttempt-1)%STEAL_PATTERN.length]===1; }
   if(!ok){ stealCooldownById[defender.id]=tick+STEAL_COOLDOWN_TICKS; return false; }
   stealCooldownById[defender.id]=tick+STEAL_COOLDOWN_TICKS;
+  if(defender.team==='home') stStealsUs++; else stStealsThem++; /* match report: a steal that succeeded */
+  logEvent(defender.name+' wins the ball!');
   return true;
 }
 let inBoxSaid=false, gkDiveHome=0, gkDiveAway=0;
@@ -337,6 +430,35 @@ let inBoxSaid=false, gkDiveHome=0, gkDiveAway=0;
    upfield to a teammate. Counters aiShots / gkSaves are diagnostic
    (read by the sim tests); they are reset by the sims, not by goals. */
 let aiShots=0, gkSaves=0, lastAiShotTick=-1000, gkHoldH=0, gkHoldA=0;
+/* MATCH REPORT (full-time stats): shots, saves, steals and possession
+   per team, counted live and shown on the full-time screen and the cup
+   screen. Shots are counted where a shot is taken (shoot, charged
+   shoot, click-to-shoot, the AI wind-up shot); passes and goal kicks
+   are not shots. Saves are split by keeper team in tryGkSave (gkSaves
+   still counts them all). Steals are counted where trySteal succeeds.
+   Possession is one tick per team per tick the ball is owned. */
+let stShotsUs=0, stShotsThem=0, stSavesUs=0, stSavesThem=0, stStealsUs=0, stStealsThem=0, stPossUs=0, stPossThem=0;
+/* MATCH EVENTS FEED: the last 5 big moments (goals, saves, steals,
+   shootout kicks, full time), shown live at the top-right of the
+   pitch with the match minute, newest first. The feed is text, so a
+   screen reader and a screenshot both tell the story of the match. */
+let matchEvents=[];
+function logEvent(t){
+  /* minute: 1-based, capped at the chosen length (a shootout kick is
+     logged after full time, so it shows the final minute). */
+  const elapsed=Math.max(0, matchLenMin*60-timeLeft);
+  const m=Math.min(matchLenMin, Math.floor(elapsed/60)+1);
+  matchEvents.unshift(m+'’ '+t);
+  if(matchEvents.length>5) matchEvents.pop();
+  $('events').innerHTML=matchEvents.map(e=>'<div>'+e+'</div>').join('');
+}
+function statsLine(){
+  /* The full-time match report, one line: shots, saves, steals and
+     possession (each team's share of the ticks the ball was owned). */
+  const poss=stPossUs+stPossThem;
+  const pu=poss?Math.round(100*stPossUs/poss):50, pt=100-pu;
+  return 'Match report — Shots '+stShotsUs+' – '+stShotsThem+' • Saves '+stSavesUs+' – '+stSavesThem+' • Steals '+stStealsUs+' – '+stStealsThem+' • Possession '+pu+'% – '+pt+'%';
+}
 /* AI SHOT POWER + TELEGRAPH (Febyano: AI shots were instant full-power
    out of nowhere — fixed power 16, fired the same tick the carrier
    entered the zone, no wind-up, no power bar). Now the AI winds up for
@@ -355,6 +477,39 @@ let aiWindup=0, aiWindupPower=0, aiWindupAimY=420, aiWindupId=null;
    SUPER_PATTERN, so the game stays deterministic. */
 const AUTO_CHASE_PATTERN=[1,0,1,0,1,0,1,0,1,0]; /* 5 of 10 = 50% */
 let autoChaseCount=0, autoChase=false, autoChaseWillGet=false, autoChaseId=null, autoChaseStartTick=0;
+/* PENALTY SHOOTOUT (a draw at full time is settled from the spot, like a
+   real cup final: best of 5 kicks each, then sudden death). Everything
+   here is deterministic — no randomness, no wall clock — the same fixed
+   patterns as the rest of the game (Super Shot 7-of-10, Auto-Chase 50%,
+   steals 33%/25%).
+   The goal mouth is y 352-488 (centre 420). Three aim/dive zones:
+   LEFT (top of the goal on screen, y 375), CENTRE (y 420), RIGHT
+   (bottom, y 465) — 45px apart, so the keeper's 16px catch radius
+   (tryGkSave) can only cover the zone he dives to: dive to the same
+   zone as the aim and he saves it; dive anywhere else and it is a goal.
+   The keeper dives at 9px/tick from the centre of his goal once the kick
+   is taken, fast enough to reach his zone by the time the ball arrives
+   (~7 ticks from the spot at power 14), too slow to cover another zone.
+   WILD KICKS: every 5th kick of a team (kick 5, 10, 15...) aimed at a
+   corner (LEFT or RIGHT) flies wild over the bar — the count is written
+   in the Help text, so it is a risk the player can play around, not a
+   surprise. The AI's kicks use the same rule, so both sides face it.
+   The shootout is driven by shootoutStep(), a small sibling of step()
+   that only runs while a penalty is flying: it moves the ball with the
+   same straight-line + friction flight as a normal shot, dives the
+   keeper, and lets the normal tryGkSave decide the save by geometry.
+   Nothing in step() changes, so the match engine and all its tests are
+   untouched — the shootout is a separate mode entered from the draw
+   screen, and it ends back on the full-time screen with the shootout
+   score. The #10 forward takes every penalty for his team, like the
+   star stepping up in a real final. */
+const SO_ZONES={left:375,centre:420,right:465};
+const SO_MISS_Y={left:330,right:510}; /* wild kick: over the bar (top) / under it (bottom) — outside the mouth, so no goal and no save */
+const SO_SPOT_HOME={x:991,y:420}, SO_SPOT_AWAY={x:289,y:420};
+const SO_GK_DIVE=['right','centre','left','left','centre','right','centre','left','right','centre']; /* where the away keeper dives on YOUR kick, by your kick number (cycles) */
+const SO_AI_AIM=['left','right','centre','right','left','centre','right','left','centre','left']; /* where the AI aims its kicks, by its kick number (cycles) */
+const SO_GK_DIVE_SPEED=9, SO_KICK_POWER=14, SO_ROUNDS=5, SO_WILD_EVERY=5;
+let shootout=null, shootoutFlight=false, shootoutFlightTick=0;
 /* CONTROL FOLLOWS THE BALL (Febyano: when our team wins the ball, control
    must jump to the player who has it): homeGainPending is set on the tick
    our team GAINS possession (owner flips to 'home' — a steal, a loose-ball
@@ -842,9 +997,11 @@ function tryGkSave(gk, goalX, dir){
      positioning code below), a straight shot at him is still saved, but
      a placed shot 30-60px away beats him. At 22px + the old ball-tracking
      the keeper covered the whole mouth and saved nearly everything. */
-  if(Math.abs(predY-gk.y)>=16) return false; /* keeper too far away: goal stands */
+  if(Math.abs(predY-gk.y)>=DIFFS[diffName].gkCatch) return false; /* keeper too far away: goal stands (Pro 16px, Amateur 12, Legend 20) */
   ball.x=gk.x; ball.y=gk.y; ball.vx=0; ball.vy=0; ball.owner=gk.team;
   gkSaves++;
+  if(gk.team==='home') stSavesUs++; else stSavesThem++; /* match report: saves split by keeper team */
+  logEvent('Save! The '+(gk.team==='home'?homeTeam().name:awayTeam().name)+' keeper catches it!');
   if(gk.team==='home'){ gkHoldH=1; gkDiveHome=0; } else { gkHoldA=1; gkDiveAway=0; }
   say('SAVED! The '+(gk.team==='home'?homeTeam().name:awayTeam().name)+' keeper dives and catches it!','Commentator');
   return true;
@@ -871,6 +1028,7 @@ function shoot(){
      the goal mouth (+/-30). */
   const aimY=420+(keys['ArrowUp']||keys['w']?-60:0)+(keys['ArrowDown']||keys['s']?60:0);
   startKick(1100,aimY,18*homeTeam().power);
+  stShotsUs++; /* match report: a shot taken */
   say(cp.name+' shoots at the '+(awayTeam().name)+' goal!',cp.name);
 }
 function chargedShoot(){
@@ -884,6 +1042,7 @@ function chargedShoot(){
   const cp=controlled();
   const aimY=420+(keys['ArrowUp']||keys['w']?-60:0)+(keys['ArrowDown']||keys['s']?60:0);
   startKick(1100,aimY,power*homeTeam().power);
+  stShotsUs++; /* match report: a charged shot taken */
   say(cp.name+(chargePower>70?' shoots HARD!':' shoots a placed shot!'),cp.name);
   chargePower=0;
 }
@@ -971,6 +1130,49 @@ function startAutoChase(){
   autoChase=true; autoChaseId=cp.id; autoChaseStartTick=tick;
   say('Auto-chase: '+cp.name+' is chasing the ball! (Z again to stop)','Commentator');
 }
+/* GOAL CELEBRATIONS: a fixed rotation of commentary lines, picked by
+   goal number (no randomness), so the same match always cheers the
+   same way. {name} is the home scorer, {team} the away team. */
+const GOAL_LINES=[
+  'GOAL! {name} smashes it in! The village erupts!',
+  'GOAL! {name} places it in the corner — the keeper had no chance!',
+  'GOAL! {name} scores! The floodlights seem brighter now!',
+  'GOAL! {name} finds the net! Bintang Kampung are flying!',
+  'GOAL! {name} curls it home! What a finish!',
+  'GOAL! {name} scores from distance! The crowd is on its feet!',
+  'GOAL! {name} taps it in! Simple, and simply brilliant!',
+  'GOAL! {name} rises highest and heads it in! Unstoppable!',
+  'GOAL! {name} scores! The away keeper can only watch!',
+  'GOAL! {name} bends it around the wall! A beauty!',
+  'GOAL! {name} scores on the break! Lightning football!',
+  'GOAL! {name} chips the keeper! Ice in his veins!',
+  'GOAL! {name} powers it home! The net bulges!',
+  'GOAL! {name} scores! The village cup is getting closer!',
+  'GOAL! {name} slots it low! Cool as you like!',
+  'GOAL! {name} volleys it in first time! Sensational!',
+  'GOAL! {name} scores with a diving header! Top corner!',
+  'GOAL! {name} rounds the keeper and walks it in!',
+  'GOAL! {name} scores from a free kick! Right in the top corner!',
+  'GOAL! {name} finishes off a flowing team move!',
+  'GOAL! {name} scores! The bench is on the pitch already!',
+  'GOAL! {name} hits it first time from the edge of the box!',
+  'GOAL! {name} scores! Two goals now — the cup is in sight!',
+  'GOAL! {name} backheels it in! Pure cheek!',
+];
+const CONCEDED_LINES=[
+  'Oh no, {team} scores. Keep going — there is time!',
+  'Conceded. {team} find the net. Win it back!',
+  'Oh no, {team} scores from close range. Shake it off!',
+  '{team} score. The village holds its breath — answer back!',
+  'Conceded. {team} celebrate, but the match is not over!',
+  'Oh no, {team} score on the counter. Get the ball back!',
+  '{team} score. One goal is nothing — keep attacking!',
+  'Conceded. {team} take the lead. Time to fight back!',
+  'Conceded. {team} score from a corner. Mark tighter next time!',
+  'Oh no, {team} score. The defence was caught napping!',
+  '{team} score. Regroup — the next goal is yours!',
+  'Conceded. {team} take the lead, but the crowd is still with you!',
+];
 function goalScored(byHome){
   if(byHome){scoreUs++;}else{scoreThem++;}
   celeb=true; goalTimer=40;
@@ -979,17 +1181,306 @@ function goalScored(byHome){
   gb.textContent= byHome ? 'GOAL! ⚽' : 'CONCEDED! 😖';
   $('wrap').classList.add('shake');
   setTimeout(()=>$('wrap').classList.remove('shake'),250);
-  say(byHome ? 'GOAL! '+controlled().name+' scores! Score '+scoreUs+' – '+scoreThem+'.' : 'Oh no, '+awayTeam().name+' scores. Score '+scoreUs+' – '+scoreThem+'. Keep going!','Commentator');
+  const line= byHome ? GOAL_LINES[(scoreUs-1)%GOAL_LINES.length].replace('{name}', controlled().name)
+                     : CONCEDED_LINES[(scoreThem-1)%CONCEDED_LINES.length].replace('{team}', awayTeam().name);
+  say(line+' Score '+scoreUs+' – '+scoreThem+'.','Commentator');
+  logEvent(byHome ? 'GOAL! '+controlled().name+' scores ('+scoreUs+' – '+scoreThem+')' : awayTeam().name+' score ('+scoreUs+' – '+scoreThem+')');
   updateHUD();
 }
 function endMatch(){
+  logEvent('Full time! '+scoreUs+' – '+scoreThem+'.');
+  const win=scoreUs>scoreThem, draw=scoreUs===scoreThem;
+  if(cup && !draw){ /* a cup tie decided in normal time: record it on the
+     bracket and show the cup — the full-time screen is for exhibitions. */
+    cupRecord(win);
+    if(win) cupFinishRound(); else cupOut();
+    showCup();
+    return;
+  }
   state='fulltime';
   const ft=$('fulltime'); ft.classList.remove('hidden');
-  const win=scoreUs>scoreThem, draw=scoreUs===scoreThem;
-  $('ftTitle').textContent= win?'🏆 WIN!':(draw?'🤝 DRAW!':'😖 LOSE');
+  if(draw){ showDrawScreen(); return; }
+  $('btnShootout').classList.add('hidden');
+  $('ftTitle').textContent= win?'🏆 WIN!':'😖 LOSE';
   $('ftText').textContent='Final score '+homeTeam().name+' '+scoreUs+' – '+scoreThem+' '+awayTeam().name+'. '+
-    (win?homeTeam().captain+' brings home the village cup! The village cheers!':draw?'A tight match until the final whistle.':awayTeam().name+' win tonight — train harder!');
+    (win?homeTeam().captain+' brings home the village cup! The village cheers!':awayTeam().name+' win tonight — train harder!')+' '+statsLine();
   say('Full time! The match is over, score '+scoreUs+' – '+scoreThem+'.','Commentator');
+}
+/* The draw screen: the same full-time overlay, but with the shootout on
+   offer — a cup final that ends level is settled from the spot. */
+function showDrawScreen(){
+  state='fulltime';
+  $('fulltime').classList.remove('hidden');
+  $('shootout').classList.add('hidden');
+  $('ftTitle').textContent='🤝 DRAW!';
+  $('ftText').textContent='Final score '+homeTeam().name+' '+scoreUs+' – '+scoreThem+' '+awayTeam().name+'. A tight match until the final whistle — settle it from the penalty spot, or play again! '+statsLine();
+  $('btnShootout').classList.remove('hidden');
+  say('Full time! A draw, '+scoreUs+' – '+scoreThem+'. Take the penalty shootout to settle it!','Commentator');
+}
+/* --- penalty shootout --- */
+function soTaker(team){ return players.find(p=>p.id===(team==='home'?'h9':'a9')); }
+function soGk(team){ return players.find(p=>p.id===(team==='home'?'h0':'a0')); }
+function soKickNo(team){ return team==='home'?shootout.homeKicks:shootout.awayKicks; } /* kicks already taken by that team: the 0-based index of the next one */
+function soIsWild(team, zone){ return zone!=='centre' && (soKickNo(team)%SO_WILD_EVERY)===SO_WILD_EVERY-1; } /* every 5th kick of a team, aimed at a corner, flies wild */
+function soZoneY(zone){ return SO_ZONES[zone]||420; }
+function soDots(log){ let s=''; const n=Math.max(SO_ROUNDS, log.length); for(let i=0;i<n;i++){ s+= i<log.length ? (log[i]==='goal'?'● ':'✕ ') : '· '; } return s; }
+function soPlacePlayers(){
+  /* shootout formation: everyone else watches from a loose arc around the
+     centre spot, like a real shootout — the taker at the spot, the keeper
+     on his line, the rest out of the way so the kick is a duel. */
+  resetPositions(true);
+  const spots=[[640,300],[640,540],[520,360],[760,360],[520,480],[760,480],[440,420],[840,420],[580,300],[700,540]];
+  let si=0;
+  for(const p of players){
+    if(p.num===1) continue; /* keepers stay on their lines */
+    if(shootout && (p.id===soTaker('home').id || p.id===soTaker('away').id)) continue; /* the two #10s stay where their kicks put them */
+    const s=spots[si++%spots.length]; p.x=s[0]; p.y=s[1]; p.px=p.x; p.py=p.y;
+  }
+}
+function openShootout(){
+  /* from the draw screen into the shootout: fresh positions, clean flags,
+     the match score kept on the HUD, the shootout score on this overlay. */
+  $('fulltime').classList.add('hidden');
+  $('menu').classList.add('hidden'); $('select').classList.add('hidden');
+  shootout={homeKicks:0, awayKicks:0, homeScored:0, awayScored:0,
+    homeLog:[], awayLog:[], turn:'home', phase:'aim', aimZone:'centre', diveZone:'centre',
+    aiAim:null, sudden:false, flight:null, result:'', practice:false, streak:0, bestStreak:0};
+  shootoutFlight=false; shootoutFlightTick=0;
+  state='shootout'; paused=false;
+  soPlacePlayers();
+  setupShootoutKick();
+  $('soSub').textContent='The final ends level — settle it from the penalty spot! Best of 5 kicks each, then sudden death.';
+  $('shootout').classList.remove('hidden');
+  say('Penalty shootout! Best of 5 kicks each — '+homeTeam().captain+' to take the first one. Aim with Left/Right, Space to shoot!','Commentator');
+  render();
+}
+/* PRACTICE PENALTIES (from the main menu): the same shootout machinery,
+   but just you against the keeper, kick after kick, with no rounds, no
+   sudden death and no winner — a training ground for the real thing.
+   The keeper dives on the same fixed pattern (SO_GK_DIVE by kick
+   number), so practising teaches you the pattern: aim where he is not.
+   The tally is goals from kicks plus your best scoring streak; Esc or
+   Quit goes back to the menu, never to a draw screen (there is no
+   match behind a practice session). */
+function openPractice(){
+  $('menu').classList.add('hidden');
+  $('fulltime').classList.add('hidden'); $('select').classList.add('hidden');
+  shootout={homeKicks:0, awayKicks:0, homeScored:0, awayScored:0,
+    homeLog:[], awayLog:[], turn:'home', phase:'aim', aimZone:'centre', diveZone:'centre',
+    aiAim:null, sudden:false, flight:null, result:'', practice:true, streak:0, bestStreak:0};
+  shootoutFlight=false; shootoutFlightTick=0;
+  state='shootout'; paused=false;
+  soPlacePlayers();
+  setupShootoutKick();
+  $('soSub').textContent='Practice: take as many penalties as you like against the keeper. Learn the dive pattern — aim where he is not.';
+  $('shootout').classList.remove('hidden');
+  say('Practice penalties! '+homeTeam().captain+' takes them all — aim with Left/Right, Space to shoot, Esc to stop.','Commentator');
+  render();
+}
+function setupShootoutKick(){
+  /* one kick: the taker at the spot, the ball at his feet, the keeper on
+     his line in the centre (he only picks his side once the kick is
+     taken — on your kick his dive is the fixed pattern, on their kick
+     it is the dive YOU pick). */
+  const so=shootout, home=so.turn==='home';
+  const taker=soTaker(so.turn), gk=soGk(home?'away':'home');
+  const spot=home?SO_SPOT_HOME:SO_SPOT_AWAY;
+  taker.x=spot.x; taker.y=spot.y; taker.px=taker.x; taker.py=taker.y;
+  taker.fx=home?1:-1; taker.fy=0; /* home shoots at the right goal, away at the left */
+  ball.x=taker.x+taker.fx*16; ball.y=taker.y+4; ball.vx=0; ball.vy=0; ball.owner=so.turn;
+  prevBall.x=ball.x; prevBall.y=ball.y;
+  gk.x=home?1072:212; gk.y=420; /* keeper on his line, centre */
+  so.aimZone='centre'; so.diveZone='centre'; so.aiAim=null;
+  so.phase=home?'aim':'dive';
+  so.flight=null; so.result='';
+  carrierSinceTick=tick;
+  updateShootoutUI();
+}
+function updateShootoutUI(){
+  const so=shootout; if(!so) return;
+  if(so.practice){
+    /* practice tally: goals from kicks, plus the best scoring streak — no
+       rounds, no away row that matters, no winner to decide. */
+    $('soScoreTxt').textContent=so.homeScored+' goals from '+so.homeKicks+' kicks';
+    $('soRound').textContent='Practice penalties • Best streak '+so.bestStreak+' in a row';
+  } else {
+    $('soScoreTxt').textContent=so.homeScored+' – '+so.awayScored;
+    const round=(so.turn==='home'?so.homeKicks:so.awayKicks)+1;
+    $('soRound').textContent=(so.sudden?'Sudden death — round '+round:'Round '+round+' of '+SO_ROUNDS)+' • '+(so.phase==='done'?'Shootout over':(so.turn==='home'?'Your kick':'Their kick'));
+  }
+  $('soHomeKicks').textContent=homeTeam().name+': '+soDots(so.homeLog);
+  $('soAwayKicks').textContent=awayTeam().name+': '+soDots(so.awayLog);
+  const ph=so.phase;
+  $('soAimBtns').classList.toggle('hidden', ph!=='aim');
+  $('soDiveBtns').classList.toggle('hidden', ph!=='dive');
+  $('btnSoKick').classList.toggle('hidden', ph!=='aim' && ph!=='dive');
+  $('btnSoNext').classList.toggle('hidden', ph!=='result');
+  $('btnSoKick').textContent= ph==='aim' ? '⚽ Take the kick (Space)' : '▶ Let them kick (Space)';
+  $('soAimTxt').textContent= ph==='aim' ? ('Aim: '+so.aimZone.toUpperCase()+' — the keeper dives on a fixed pattern, beat him by aiming where he is not'+(soIsWild('home',so.aimZone)?' — ⚠ this is a WILD kick: a corner now flies over the bar!':'')) : ph==='dive' ? ('Your keeper dives: '+so.diveZone.toUpperCase()+' — pick where he goes, then let them kick') : '';
+  for(const z of ['left','centre','right']){
+    const suf=z==='left'?'L':z==='centre'?'C':'R';
+    $('btnSoAim'+suf).classList.toggle('sel', so.aimZone===z);
+    $('btnSoDive'+suf).classList.toggle('sel', so.diveZone===z);
+  }
+  $('soMsg').textContent= ph==='result' ? so.result : ph==='aim' ? (so.practice ? (homeTeam().captain+' steps up for practice kick '+(so.homeKicks+1)+'.') : (homeTeam().captain+' steps up for kick '+(so.homeKicks+1)+' of '+SO_ROUNDS+'.')) : ph==='dive' ? (awayTeam().captain+' steps up — where does your keeper dive?') : '';
+}
+function setShootoutAim(zone){ if(!shootout || shootout.phase!=='aim') return; shootout.aimZone=zone; updateShootoutUI(); }
+function setShootoutDive(zone){ if(!shootout || shootout.phase!=='dive') return; shootout.diveZone=zone; const gk=soGk('home'); gk.y=soZoneY(zone); /* the keeper shuffles to your pick at once, so you see where he will dive */ updateShootoutUI(); }
+function takeShootoutKick(){
+  /* Space / button: your kick, or letting the AI take theirs. The outcome
+     is NOT rolled here — the keeper's dive is already fixed (your kick:
+     the pattern; their kick: the dive you picked), and the ball flies
+     for real through shootoutStep(), where the normal tryGkSave decides
+     the save by geometry. All this does is pick the aim and kick it. */
+  const so=shootout; if(!so || (so.phase!=='aim' && so.phase!=='dive') || shootoutFlight) return;
+  const home=so.turn==='home';
+  let aimY;
+  if(home){
+    aimY= soIsWild('home', so.aimZone) ? SO_MISS_Y[so.aimZone] : soZoneY(so.aimZone);
+  } else {
+    so.aiAim=SO_AI_AIM[so.awayKicks%SO_AI_AIM.length];
+    aimY= soIsWild('away', so.aiAim) ? SO_MISS_Y[so.aiAim] : soZoneY(so.aiAim);
+  }
+  so.flight={diveZone: home ? SO_GK_DIVE[so.homeKicks%SO_GK_DIVE.length] : so.diveZone, aimY};
+  kickBall(home?1100:180, aimY, SO_KICK_POWER);
+  /* the ball leaves the taker's feet — from here it is a loose ball, so
+     the normal loose-ball rules would apply if step() ran; it does not
+     (state is 'shootout'), shootoutStep() flies it instead. */
+  so.phase='flight'; shootoutFlight=true; shootoutFlightTick=0;
+  updateShootoutUI();
+  say((home?homeTeam().captain:awayTeam().captain)+' shoots...','Commentator');
+}
+function shootoutStep(){
+  /* one tick of a penalty in flight: the ball flies straight with the
+     same friction as a normal shot, the keeper dives at 9px/tick toward
+     his zone, and the normal tryGkSave judges the save by geometry —
+     the same 16px catch radius as in the match, so a dive to the aim's
+     zone saves it and any other dive lets it in. Resolves the kick the
+     moment the ball is caught, crosses the line, or stops. */
+  if(!shootout || !shootoutFlight) return;
+  const so=shootout, home=so.turn==='home';
+  tick++; shootoutFlightTick++;
+  const gk=soGk(home?'away':'home');
+  const diveY=soZoneY(so.flight.diveZone);
+  gk.y+=clamp(diveY-gk.y, -SO_GK_DIVE_SPEED, SO_GK_DIVE_SPEED);
+  gk.x=home?1072:212;
+  /* ball flight: same straight-line + fixed-step friction as step() */
+  let spd=Math.hypot(ball.vx,ball.vy);
+  const ux=spd>0?ball.vx/spd:0, uy=spd>0?ball.vy/spd:0;
+  spd=Math.max(0,spd-0.08);
+  ball.vx=ux*spd; ball.vy=uy*spd;
+  ball.x+=ball.vx; ball.y+=ball.vy;
+  ballRot+=spd*0.9;
+  /* the keeper's save, judged by the same geometry as the match */
+  const goalX=home?1084:196, dir=home?1:-1;
+  if(tryGkSave(gk, goalX, dir)){ resolveShootoutKick('save'); return; }
+  /* crossed the line? inside the mouth = goal, outside = wide */
+  if(home ? ball.x>=1084 : ball.x<=196){
+    if(ball.y>GOAL.y0 && ball.y<GOAL.y1) resolveShootoutKick('goal');
+    else resolveShootoutKick('miss');
+    return;
+  }
+  if(spd<0.5 || shootoutFlightTick>150) resolveShootoutKick('miss');
+}
+function resolveShootoutKick(outcome){
+  /* the kick is over: record it, tell the story, and show the Next button.
+     The match score is untouched — this is the shootout's own score. */
+  const so=shootout, diveZone=so.flight?so.flight.diveZone:null;
+  shootoutFlight=false; so.flight=null;
+  const home=so.turn==='home';
+  if(home){ so.homeKicks++; so.homeLog.push(outcome); if(outcome==='goal') so.homeScored++; }
+  else { so.awayKicks++; so.awayLog.push(outcome); if(outcome==='goal') so.awayScored++; }
+  /* practice streak: consecutive goals, reset by a save or a miss — the
+     best streak is the number to beat next time. */
+  if(so.practice){ if(outcome==='goal'){ so.streak++; so.bestStreak=Math.max(so.bestStreak, so.streak); } else so.streak=0; }
+  so.phase='result';
+  const taker=home?homeTeam().captain:awayTeam().captain;
+  const scoreTxt='Shootout '+so.homeScored+' – '+so.awayScored+'.';
+  if(outcome==='goal') so.result='⚽ GOAL! '+taker+' scores! '+(home?'The keeper dived '+diveZone+' — wrong way! ':'Your keeper dived '+diveZone+' — wrong way! ')+scoreTxt;
+  else if(outcome==='save') so.result='🧤 SAVED! The '+(home?awayTeam().name:homeTeam().name)+' keeper dives '+diveZone+' and catches '+taker+'’s penalty! '+scoreTxt;
+  else so.result='😖 WIDE! '+taker+' blazes it over the bar! '+scoreTxt;
+  logEvent(so.result); /* the feed tells the shootout story kick by kick */
+  updateShootoutUI();
+  say(so.result,'Commentator');
+}
+function shootoutDecided(){
+  /* who has won the shootout, if anyone: an early win in regulation (the
+     other side cannot catch up with the kicks they have left), a lead
+     after 5 each, or a lead after a sudden-death pair. */
+  const so=shootout;
+  if(!so.sudden){
+    if(so.homeScored>so.awayScored+(SO_ROUNDS-so.awayKicks)) return 'home';
+    if(so.awayScored>so.homeScored+(SO_ROUNDS-so.homeKicks)) return 'away';
+    if(so.homeKicks>=SO_ROUNDS && so.awayKicks>=SO_ROUNDS){
+      if(so.homeScored!==so.awayScored) return so.homeScored>so.awayScored?'home':'away';
+      so.sudden=true;
+    }
+    return null;
+  }
+  /* sudden death: decided only after both have taken the same number */
+  if(so.homeKicks===so.awayKicks && so.homeScored!==so.awayScored)
+    return so.homeScored>so.awayScored?'home':'away';
+  return null;
+}
+function shootoutNext(){
+  const so=shootout; if(!so || so.phase!=='result') return;
+  if(so.practice){ so.result=''; setupShootoutKick(); return; } /* practice: another kick for you, same taker, no rounds, no winner */
+  const winner=shootoutDecided();
+  if(winner){ endShootout(winner==='home'); return; }
+  /* next kick: alternate, home first each round */
+  so.turn= so.turn==='home' ? 'away' : 'home';
+  so.result='';
+  setupShootoutKick();
+}
+function endShootout(homeWon){
+  /* back to the full-time screen, this time with a winner: the match
+     stays a draw on the scoreboard, the shootout decides the cup. */
+  const so=shootout;
+  if(cup){ /* a cup tie decided on penalties: the shootout winner takes the tie */
+    shootout=null; shootoutFlight=false;
+    $('shootout').classList.add('hidden');
+    cupRecord(homeWon, so.homeScored+' – '+so.awayScored);
+    if(homeWon) cupFinishRound(); else cupOut();
+    say(homeWon?'Full time! '+homeTeam().name+' win the shootout '+so.homeScored+' – '+so.awayScored+'! On to the next round!':'Full time! '+awayTeam().name+' win the shootout '+so.awayScored+' – '+so.homeScored+'. Out of the cup.','Commentator');
+    showCup();
+    return;
+  }
+  state='fulltime'; shootoutFlight=false;
+  $('shootout').classList.add('hidden');
+  $('fulltime').classList.remove('hidden');
+  $('btnShootout').classList.add('hidden');
+  $('ftTitle').textContent= homeWon?'🏆 WIN ON PENALTIES!':'😖 LOSE ON PENALTIES';
+  $('ftText').textContent='Final score '+homeTeam().name+' '+scoreUs+' – '+scoreThem+' '+awayTeam().name+'. Penalties: '+so.homeScored+' – '+so.awayScored+'. '+
+    (homeWon?homeTeam().captain+' holds his nerve from the spot — '+homeTeam().name+' take the village cup!':awayTeam().name+' hold their nerve from the spot — '+awayTeam().name+' take the cup tonight.')+' '+statsLine();
+  say(homeWon?'Full time! '+homeTeam().name+' win the shootout '+so.homeScored+' – '+so.awayScored+'! Champions!':'Full time! '+awayTeam().name+' win the shootout '+so.awayScored+' – '+so.homeScored+'.','Commentator');
+  shootout=null;
+}
+function quitShootout(){
+  /* Esc / Quit: practice goes back to the menu, a real shootout goes back
+     to the draw screen it came from. */
+  const wasPractice=shootout && shootout.practice;
+  shootout=null; shootoutFlight=false;
+  $('shootout').classList.add('hidden');
+  if(wasPractice){ state='menu'; $('menu').classList.remove('hidden'); }
+  else showDrawScreen();
+}
+function shootoutKey(ev){
+  const so=shootout; if(!so) return;
+  const k=ev.key;
+  if(k==='Escape'){ quitShootout(); return; }
+  if(so.phase==='aim'){
+    if(k==='ArrowLeft'||k==='a'||k==='A') setShootoutAim('left');
+    else if(k==='ArrowRight'||k==='d'||k==='D') setShootoutAim('right');
+    else if(k==='ArrowUp'||k==='w'||k==='W'||k==='ArrowDown'||k==='s'||k==='S') setShootoutAim('centre');
+    else if(k===' '||k==='Enter') takeShootoutKick();
+  } else if(so.phase==='dive'){
+    if(k==='ArrowLeft'||k==='a'||k==='A') setShootoutDive('left');
+    else if(k==='ArrowRight'||k==='d'||k==='D') setShootoutDive('right');
+    else if(k==='ArrowUp'||k==='w'||k==='W'||k==='ArrowDown'||k==='s'||k==='S') setShootoutDive('centre');
+    else if(k===' '||k==='Enter') takeShootoutKick();
+  } else if(so.phase==='result'){
+    if(k===' '||k==='Enter') shootoutNext();
+  }
 }
 function movePlayer(p,tx,ty,sp){
   const d=Math.hypot(tx-p.x,ty-p.y);
@@ -1030,6 +1521,7 @@ function step(){
      but stale entries must not linger forever — prune expired ones once
      a second so the map never grows past the roster. */
   if(tick%60===0){ for(const k in stealCooldownById){ if(stealCooldownById[k]<=tick) delete stealCooldownById[k]; } }
+  if(ball.owner==='home') stPossUs++; else if(ball.owner==='away') stPossThem++; /* match report: possession, one tick per team per tick the ball is owned */
   if(passLineTimer>0){ passLineTimer--; if(passLineTimer===0) $('passLine').setAttribute('opacity','0'); }
   if(gkDiveHome>0) gkDiveHome--;
   if(gkDiveAway>0) gkDiveAway--;
@@ -1478,13 +1970,13 @@ function step(){
     else {
       aiWindup--;
       if(aiWindup===0){
-        lastAiShotTick=tick; aiShots++;
+        lastAiShotTick=tick; aiShots++; stShotsThem++; /* match report: the AI shot */
         kickBall(180, aiWindupAimY, aiWindupPower*awayTeam().power);
         say(foeCar.name+' shoots at our goal! '+homeTeam().captain+', save it!','Commentator');
         aiWindupId=null;
       }
     }
-  } else if(foeCar && foeCar.team==='away' && foeCar.x<480 && Math.abs(foeCar.y-420)<170 && tick-lastAiShotTick>=180){
+  } else if(foeCar && foeCar.team==='away' && foeCar.x<480 && Math.abs(foeCar.y-420)<170 && tick-lastAiShotTick>=DIFFS[diffName].aiShotEvery){
     const aimY=420+((tick*37)%120)-60; /* deterministic, 360-480: inside the mouth */
     aiWindup=36; aiWindupAimY=aimY;
     aiWindupPower=clamp(10+(foeCar.x-196)/40, 12, 22);
@@ -1515,6 +2007,9 @@ function gameLoop(ts){
   let dt=(ts-lastTs)/1000; lastTs=ts;
   if(dt>0.1) dt=0.1; /* clamp: tab switch / hiccup */
   if(dt<0) dt=0;
+  /* PENALTY SHOOTOUT: the loop keeps drawing while a penalty flies — the
+     sim (shootoutStep) runs once per frame, never the match step(). */
+  if(state==='shootout'){ if(shootoutFlight) shootoutStep(); render(1); return; }
   if(state!=='playing'||paused){ acc=0; return; }
   acc+=dt;
   let n=0;
@@ -1531,12 +2026,38 @@ requestAnimationFrame(gameLoop);
 function startMatch(){
   $('stage').focus(); /* focus the game at kick-off so WASD/arrows work immediately, even if the player just clicked a menu button */
   $('menu').classList.add('hidden'); $('select').classList.add('hidden'); $('thanks').classList.add('hidden'); $('fulltime').classList.add('hidden');
-  state='playing'; tick=0; timeLeft=MATCH_LEN; scoreUs=0; scoreThem=0; paused=false; celeb=false; goalTimer=0;
+  state='playing'; tick=0; timeLeft=matchLenMin*60; scoreUs=0; scoreThem=0; paused=false; celeb=false; goalTimer=0;
+  stShotsUs=0; stShotsThem=0; stSavesUs=0; stSavesThem=0; stStealsUs=0; stStealsThem=0; stPossUs=0; stPossThem=0; /* match report: fresh for every match */
+  matchEvents=[]; $('events').innerHTML=''; /* events feed: fresh for every match */
   skill=0; skillFullSaid=false; superCount=0;
   resetPositions(true);
   say("Kick-off! "+homeTeam().captain+' has the ball. Score into the right goal!',homeTeam().captain);
   render();
 }
+/* MATCH SETUP buttons (team-select screen): pick the match length and the
+   difficulty before the match starts. The chosen settings stay for the
+   next match too (Play Again keeps them), and they are only read where
+   they are used — the AI steal pattern, the AI shot interval and the
+   keeper catch radius — so changing them never touches the match flow. */
+function setMatchLen(n){
+  matchLenMin=n;
+  ['btnLen1','btnLen2','btnLen3'].forEach((id,i)=>$(id).classList.toggle('sel', i+1===n));
+  say('Match length: '+n+' minute'+(n>1?'s':'')+'.','Commentator');
+}
+function setDiff(name){
+  diffName=name;
+  $('btnDiffA').classList.toggle('sel', name==='Amateur');
+  $('btnDiffP').classList.toggle('sel', name==='Pro');
+  $('btnDiffL').classList.toggle('sel', name==='Legend');
+  $('setupBlurb').textContent=DIFFS[name].blurb;
+  say('Difficulty: '+name+'.','Commentator');
+}
+$('btnLen1').onclick=()=>setMatchLen(1);
+$('btnLen2').onclick=()=>setMatchLen(2);
+$('btnLen3').onclick=()=>setMatchLen(3);
+$('btnDiffA').onclick=()=>setDiff('Amateur');
+$('btnDiffP').onclick=()=>setDiff('Pro');
+$('btnDiffL').onclick=()=>setDiff('Legend');
 /* --- team select (Winning Eleven style) --- */
 function buildSelect(){
   /* Single 5x2 grid: one button per team. First click picks HOME, second
@@ -1551,6 +2072,7 @@ function buildSelect(){
     b.onclick=()=>{
       if(selectPhase==='home'){
         homeIdx=i; if(awayIdx===homeIdx) awayIdx=(homeIdx+1)%TEAMS.length; selectPhase='away';
+        if(cupPick){ awayIdx=(homeIdx+1)%TEAMS.length; selectPhase='home'; } /* cup: one pick only — your team. The QF opponent is the next team by index, set again when the cup is built. */
       } else {
         if(i===homeIdx) return; /* a team cannot play itself */
         awayIdx=i; selectPhase='home';
@@ -1563,9 +2085,144 @@ function buildSelect(){
   $('pickAway').textContent=TEAMS[awayIdx].name;
   $('btnSelectStart').classList.toggle('hidden', homeIdx===awayIdx);
 }
-$('btnStart').onclick=()=>{ $('menu').classList.add('hidden'); $('select').classList.remove('hidden'); state='select'; selectPhase='home'; buildSelect(); };
-$('btnSelectStart').onclick=startMatch;
-$('btnSelectBack').onclick=()=>{ $('select').classList.add('hidden'); $('menu').classList.remove('hidden'); state='menu'; };
+/* ================= VILLAGE CUP (knockout tournament) =================
+   Eight teams, three rounds: Quarter-Final, Semi-Final, Final. You
+   always play the first tie of the round (your tie is the yellow one
+   in the bracket). The other ties are not played — they are decided
+   by simCupMatch, which lets the stronger team win (higher power, or
+   the lower index on a tie): 2-0, or 2-1 when the powers are close.
+   Fixed, no randomness, so the same cup always plays out the same way
+   except for your own ties, which you play for real.
+   A draw in your tie goes to the penalty shootout, exactly like an
+   exhibition draw — the shootout winner takes the tie. Win three ties
+   and you lift the cup; lose one and you are out, and the bracket
+   still crowns a champion without you. */
+let cup=null, cupPick=false;
+function buildCup(homeIdx){
+  /* 8 teams: yours + the 7 teams after yours by index (wrapping).
+     The 2 teams left out sit this cup out. QF1 is yours; the other
+     three QFs are played by the other six teams. */
+  const others=[];
+  for(let k=1;k<TEAMS.length && others.length<7;k++) others.push((homeIdx+k)%TEAMS.length);
+  cup={round:'QF', champion:null, out:false,
+    qf:[{a:homeIdx,b:others[0],sa:null,sb:null,w:null,pen:null},
+        {a:others[1],b:others[2],sa:null,sb:null,w:null,pen:null},
+        {a:others[3],b:others[4],sa:null,sb:null,w:null,pen:null},
+        {a:others[5],b:others[6],sa:null,sb:null,w:null,pen:null}],
+    sf:[{a:null,b:null,sa:null,sb:null,w:null,pen:null},{a:null,b:null,sa:null,sb:null,w:null,pen:null}],
+    f:{a:null,b:null,sa:null,sb:null,w:null,pen:null}};
+  awayIdx=cup.qf[0].b;
+  cupPick=false;
+}
+function simCupMatch(a,b){
+  /* A simulated cup tie (no match played): the stronger team wins —
+     the team with the higher power, or the lower index on a tie —
+     2-0, or 2-1 when the powers are close. Fixed, no randomness,
+     same every cup. */
+  const pa=TEAMS[a].power, pb=TEAMS[b].power;
+  const w= pa>pb ? a : pb>pa ? b : Math.min(a,b);
+  const close=Math.abs(pa-pb)<0.02;
+  return w===a ? {sa:2, sb:close?1:0, w} : {sa:close?1:0, sb:2, w};
+}
+function cupRoundMatches(){ return cup.round==='QF'?cup.qf : cup.round==='SF'?cup.sf : [cup.f]; }
+function cupYourMatch(){ return cupRoundMatches()[0]; }
+function cupRecord(homeWon, pen){
+  /* Record YOUR result in the current round's first tie, from the real
+     score (or the shootout, which passes the penalty score). The match
+     score stays a draw when penalties decide it — the winner is bold. */
+  const m=cupYourMatch();
+  m.sa=scoreUs; m.sb=scoreThem; m.w=homeWon?homeIdx:awayIdx; m.pen=pen||null;
+}
+function cupFinishRound(){
+  /* Decide every tie in this round that has no winner yet (the other
+     ties are simulated; yours is already recorded), then build the
+     next round from the winners. The Final has no next round: the
+     winner of the Final is the champion. */
+  const ms=cupRoundMatches();
+  for(const m of ms){ if(m.w===null){ const r=simCupMatch(m.a,m.b); m.sa=r.sa; m.sb=r.sb; m.w=r.w; } }
+  if(cup.round==='QF'){
+    cup.sf[0].a=ms[0].w; cup.sf[0].b=ms[1].w;
+    cup.sf[1].a=ms[2].w; cup.sf[1].b=ms[3].w;
+    cup.round='SF';
+  } else if(cup.round==='SF'){
+    cup.f.a=ms[0].w; cup.f.b=ms[1].w;
+    cup.round='F';
+  } else {
+    cup.champion=ms[0].w;
+  }
+}
+function cupOut(){
+  /* You lost: the rest of the cup is played without you, so the
+     bracket still crowns a champion. */
+  cup.out=true;
+  cupFinishRound();
+  while(!cup.champion){ cupFinishRound(); }
+}
+function cupBracketHtml(){
+  /* Three columns: Quarter-Finals, Semi-Finals, Final. A played tie
+     shows the score and the winner in bold; an unplayed tie shows
+     "vs". Your ties (first of each round) get the yellow border.
+     A tie decided on penalties shows the penalty score in brackets. */
+  function tieHtml(m, yours){
+    const a=m.a===null?'—':TEAMS[m.a].name, b=m.b===null?'—':TEAMS[m.b].name;
+    const played=m.w!==null;
+    const score=played?(' '+m.sa+' – '+m.sb+(m.pen?' (pens '+m.pen+')':'')+' '):' vs ';
+    const aw=played&&m.w===m.a?' class="cupWin"':'', bw=played&&m.w===m.b?' class="cupWin"':'';
+    return '<div class="cupTie'+(yours?' cupYours':'')+'"><span'+aw+'>'+a+'</span>'+score+'<span'+bw+'>'+b+'</span></div>';
+  }
+  function colHtml(title, ms){
+    let h='<div class="cupCol"><h3>'+title+'</h3>';
+    ms.forEach((m,i)=>{ h+=tieHtml(m, i===0); });
+    return h+'</div>';
+  }
+  return colHtml('QUARTER-FINALS', cup.qf)+colHtml('SEMI-FINALS', cup.sf)+colHtml('FINAL', [cup.f]);
+}
+function showCup(){
+  state='cup';
+  $('menu').classList.add('hidden'); $('select').classList.add('hidden');
+  $('fulltime').classList.add('hidden'); $('shootout').classList.add('hidden');
+  const you=TEAMS[homeIdx].name;
+  let msg;
+  if(cup.champion===homeIdx) msg='🏆 '+you+' WIN THE VILLAGE CUP! Champions of the village — the cup is yours!';
+  else if(cup.out) msg='You are out of the cup — '+TEAMS[cup.champion].name+' lift the trophy. Try again from the menu!';
+  else if(cup.round==='SF') msg='You are through to the Semi-Final! Your next tie is against '+TEAMS[cup.sf[0].b].name+'.';
+  else if(cup.round==='F') msg='You are through to the FINAL! Your next tie is against '+TEAMS[cup.f.b].name+'.';
+  else msg='Win your Quarter-Final tie against '+TEAMS[cup.qf[0].b].name+' to reach the Semi-Final!';
+  $('cupMsg').textContent=msg+' '+statsLine();
+  $('cupBracket').innerHTML=cupBracketHtml();
+  $('btnCupNext').classList.toggle('hidden', cup.champion!==null || cup.out);
+  $('btnCupNext').textContent= cup.round==='F' ? '▶ Play the Final' : '▶ Play Next Match';
+  $('cup').classList.remove('hidden');
+  say(msg,'Commentator');
+}
+function cupNextMatch(){
+  /* Play your next tie: you are always 'a' (home) in your cup ties. */
+  const m=cupYourMatch();
+  awayIdx=m.b;
+  buildSelect();
+  $('cup').classList.add('hidden');
+  startMatch();
+}
+function startCup(){
+  /* Village Cup: pick your team on the team-select screen, then the cup
+     bracket is built around your pick (8 teams, 3 rounds). */
+  cup=null; cupPick=true;
+  $('cupNote').classList.remove('hidden');
+  $('menu').classList.add('hidden'); $('select').classList.remove('hidden');
+  state='select'; selectPhase='home'; buildSelect();
+  say('Village Cup! Pick your team — win three ties to lift the cup.','Commentator');
+}
+function selectStart(){
+  /* Start from the team-select screen: an exhibition, or a cup tie. */
+  if(cupPick){ buildCup(homeIdx); $('cupNote').classList.add('hidden'); }
+  startMatch();
+}
+$('btnStart').onclick=()=>{ cupPick=false; $('cupNote').classList.add('hidden'); $('menu').classList.add('hidden'); $('select').classList.remove('hidden'); state='select'; selectPhase='home'; buildSelect(); };
+$('btnSelectStart').onclick=selectStart;
+$('btnSelectBack').onclick=()=>{ $('select').classList.add('hidden'); $('menu').classList.remove('hidden'); state='menu'; cupPick=false; $('cupNote').classList.add('hidden'); };
+$('btnCup').onclick=startCup;
+$('btnCupNext').onclick=cupNextMatch;
+$('btnCupMenu').onclick=()=>{ $('cup').classList.add('hidden'); $('menu').classList.remove('hidden'); state='menu'; cup=null; };
 $('btnRestart1').onclick=()=>{$('pauseOv').classList.add('hidden'); startMatch();};
 $('btnRestart2').onclick=startMatch;
 $('btnMenu2').onclick=()=>{$('fulltime').classList.add('hidden'); $('menu').classList.remove('hidden'); state='menu';};
@@ -1586,6 +2243,18 @@ function togglePause(){
 }
 $('btnPause').onclick=togglePause;
 $('btnResume').onclick=togglePause;
+/* PENALTY SHOOTOUT buttons (mouse users): aim / dive / kick / next / quit. */
+$('btnShootout').onclick=openShootout;
+$('btnPractice').onclick=openPractice;
+$('btnSoAimL').onclick=()=>setShootoutAim('left');
+$('btnSoAimC').onclick=()=>setShootoutAim('centre');
+$('btnSoAimR').onclick=()=>setShootoutAim('right');
+$('btnSoDiveL').onclick=()=>setShootoutDive('left');
+$('btnSoDiveC').onclick=()=>setShootoutDive('centre');
+$('btnSoDiveR').onclick=()=>setShootoutDive('right');
+$('btnSoKick').onclick=takeShootoutKick;
+$('btnSoNext').onclick=shootoutNext;
+$('btnSoQuit').onclick=quitShootout;
 $('pitch').addEventListener('click',ev=>{
   $('stage').focus(); /* clicking the pitch focuses the game, so WASD/arrows always reach it (keyboard focus can otherwise sit on the page around the game, e.g. in a preview panel, and the character seems unmovable even though the game itself is fine) */
   if(state!=='playing'||paused) return;
@@ -1596,12 +2265,15 @@ $('pitch').addEventListener('click',ev=>{
   if(clicked){ controlledId=clicked.id; switchCooldown=45; say('Switch player: '+clicked.name+' #'+clicked.num+' is now controlled.',clicked.name); render(); return; }
   const cp=controlled();
   if(dist(cp,ball)>48){ say(cp.name+': The ball is far away! Get closer to the ball first.',cp.name); return; }
-  kickBall(x,y,20); say(cp.name+' shoots where you clicked!',cp.name);
+  kickBall(x,y,20); stShotsUs++; /* match report: a click-to-shoot shot */ say(cp.name+' shoots where you clicked!',cp.name);
 });
 document.addEventListener('keydown',ev=>{
   if(ev.repeat) return;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(ev.code)) ev.preventDefault();
   keys[ev.code]=true; keys[ev.key]=true;
+  /* PENALTY SHOOTOUT keys: aim / dive / kick / next — handled here, before
+     any match action, so Tab can never switch the player mid-shootout. */
+  if(state==='shootout'){ shootoutKey(ev); return; }
   if(ev.code==='Space'){
     if(state==='playing'&&!paused&&dist(controlled(),ball)<=48){ charging=true; chargePower=0; }
   }
