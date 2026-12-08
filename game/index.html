@@ -1,13 +1,25 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Soccer Pro Eleven</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soccer Pro Eleven</title>
 <style>
+/* ---- page reset and base layout ---- */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:#070d18;font-family:Verdana,Arial,sans-serif;display:flex;justify-content:center;align-items:center;padding:0;margin:0;height:100vh;overflow:hidden}
+button{cursor:pointer;font-family:inherit}
+svg{display:block}
+.hidden{display:none!important}
+
+/* ---- stage: fixed 1280x720 play area ---- */
 #wrap{position:relative;flex:none}
 #stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#0b1f14;border:3px solid #2a4a35;border-radius:8px;transform-origin:top left;flex:none}
-#stage:focus{outline:none} /* the stage is focusable so keyboard input always lands on the game (see below) */
-svg{display:block}
+#stage:focus{outline:none} /* keyboard focus stays on the stage so keys always reach the game */
+.kbd{background:#fff;color:#111;border-radius:4px;padding:1px 6px;font-weight:bold}
+.player-label{font-size:10px;font-weight:bold;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:3px}
+
+/* ---- top scoreboard bar ---- */
 #hud{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:linear-gradient(#0d2137,#0d2137ee);color:#fff;z-index:5;border-bottom:2px solid #f5c542}
 #hud .team{font-weight:bold;font-size:18px;width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud .team small{display:block;font-size:11px;color:#9fc3e8;font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -16,17 +28,22 @@ svg{display:block}
 #score{font-size:30px;font-weight:bold;color:#ffd94d;letter-spacing:2px}
 #clock{font-size:22px;font-weight:bold;background:#123a22;border:2px solid #3fae5a;border-radius:6px;padding:2px 10px;width:110px;text-align:center;display:inline-block}
 #clock.low{color:#ff6b6b;border-color:#ff6b6b}
+
+/* ---- skill meter under the scoreboard ---- */
 #skillBar{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:6;width:240px;height:28px;text-align:center}
 #skillBar .lbl{font-size:11px;font-weight:bold;color:#ffd94d;text-shadow:1px 1px 0 #000;letter-spacing:2px}
 #skillBar .track{height:10px;background:#111;border:2px solid #ffd94d;border-radius:6px;overflow:hidden}
 #skillFill{height:100%;width:0%;background:linear-gradient(90deg,#b8860b,#ffd94d,#fff3a0);transition:width .15s}
 #skillBar.full .track{box-shadow:0 0 12px #ffd94d}
-button{cursor:pointer;font-family:inherit}
+
+/* ---- bottom control strip ---- */
 #controls{position:absolute;bottom:0;left:0;right:0;height:32px;display:flex;align-items:center;gap:5px;padding:0 8px;background:#0d2137f2;color:#dce9f5;font-size:10px;z-index:5;white-space:nowrap;overflow:hidden}
 #controls button{background:#1d5c2e;color:#fff;border:1px solid #7ed491;border-radius:5px;padding:0 6px;font-weight:bold;font-size:10px;flex:none;white-space:nowrap;height:24px;line-height:24px;display:inline-flex;align-items:center;justify-content:center}
 #controls button:hover{background:#2a7a3e}
 #controls button.super{background:#8a6d00;border-color:#ffd94d}
 #controls .hint{margin-left:auto;color:#9fc3e8;font-size:9px;flex:none}
+
+/* ---- floating panels: dialogue, player card, radar, power ---- */
 #dialogue{position:absolute;left:14px;bottom:40px;z-index:5;width:520px;height:38px;background:#fff8e1ee;border:2px solid #8a6d1f;border-radius:8px;padding:5px 8px;font-size:11px;line-height:1.3;color:#33270a;overflow:hidden}
 #dialogue b{color:#a33}
 #playerInfo{position:absolute;left:14px;bottom:88px;z-index:5;background:#071223dd;border:2px solid #f5c542;border-radius:8px;padding:4px 7px;color:#fff;font-size:10px;width:220px;height:56px;overflow:hidden;white-space:nowrap}
@@ -37,6 +54,10 @@ button{cursor:pointer;font-family:inherit}
 #radar .lbl{font-size:10px;font-weight:bold;color:#ffd94d;text-align:center;letter-spacing:2px}
 #powerBar{position:absolute;z-index:6;width:40px;height:10px;background:#111;border:2px solid #fff;border-radius:5px;overflow:hidden}
 #powerFill{height:100%;width:0%;background:linear-gradient(90deg,#2fae4e,#ffd94d,#e63946)}
+.events{position:absolute;top:8px;right:8px;z-index:8;width:300px;font-size:11px;color:#dce9f5;text-align:right;pointer-events:none}
+.events div{background:rgba(13,33,55,.75);border:1px solid #2b7a45;border-radius:4px;padding:2px 6px;margin-bottom:3px}
+
+/* ---- full-screen overlays (menus, pause, result) ---- */
 .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:#071223cc;overflow:auto}
 .overlay h1{font-size:44px;color:#ffd94d;text-shadow:3px 3px 0 #123a22;margin-bottom:6px}
 .overlay h2{font-size:26px;color:#ffd94d;margin-bottom:10px}
@@ -46,35 +67,21 @@ button{cursor:pointer;font-family:inherit}
 .overlay button.alt{background:#1d5c2e}
 .overlay button:hover{filter:brightness(1.15)}
 .overlay button.sel{outline:4px solid #ffd94d}
-.hidden{display:none!important}
+
+/* ---- big centre banners and little animations ---- */
 #goalBanner{position:absolute;top:180px;left:50%;transform:translateX(-50%);z-index:9;font-size:56px;font-weight:bold;color:#ffd94d;text-shadow:4px 4px 0 #123a22,0 0 30px #ffd94d;animation:pop .4s ease;text-align:center;width:900px}
 #superBanner{position:absolute;top:260px;left:50%;transform:translateX(-50%);z-index:9;font-size:40px;font-weight:bold;color:#ff8c00;text-shadow:3px 3px 0 #4a1500,0 0 26px #ff8c00;animation:pop .3s ease;width:900px;text-align:center}
 @keyframes pop{from{transform:translateX(-50%) scale(.6)}to{transform:translateX(-50%) scale(1)}}
-.player-label{font-size:10px;font-weight:bold;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:3px}
-.kbd{background:#fff;color:#111;border-radius:4px;padding:1px 6px;font-weight:bold}
 .shake{animation:shake .2s}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .flash{animation:flash .18s}
 @keyframes flash{from{filter:brightness(2)}to{filter:brightness(1)}}
-.teamGrid{display:grid;grid-template-columns:repeat(5,216px);gap:8px;width:1112px;margin:0 auto;justify-content:center}
-.setupRow{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:0 auto 8px;font-size:13px}
-.setupRow .setupLbl{font-weight:bold;color:#ffd94d;margin-left:14px}
-.setupRow .setupLbl:first-child{margin-left:0}
-.setupBtn{border:2px solid #3fae5a;background:#123a22;color:#fff;border-radius:6px;padding:4px 12px;font-size:13px}
-.setupBtn:hover{background:#1d5c2e}
-.setupBtn.sel{border-color:#ffd94d;outline:2px solid #ffd94d;background:#1d5c2e}
-#setupBlurb{font-size:12px;color:#9fc3e8;margin:0 auto 10px;max-width:900px;text-align:center}
-.cupBracket{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin:10px auto;max-width:1100px}
-.cupCol{flex:1;background:#0d2137;border:2px solid #3fae5a;border-radius:8px;padding:10px}
-.cupCol h3{font-size:13px;color:#ffd94d;margin:0 0 8px;text-align:center}
-.cupTie{background:#123a22;border:2px solid #2b7a45;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px;text-align:center}
-.cupTie.cupYours{border-color:#ffd94d}
-.cupTie .cupWin{color:#ffd94d;font-weight:bold}
-.events{position:absolute;top:8px;right:8px;z-index:8;width:300px;font-size:11px;color:#dce9f5;text-align:right;pointer-events:none}
-.events div{background:rgba(13,33,55,.75);border:1px solid #2b7a45;border-radius:4px;padding:2px 6px;margin-bottom:3px}
+
+/* ---- team select screen ---- */
 .teamPick{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;height:28px}
 .teamPick .pick{border:2px solid #3fae5a;border-radius:6px;padding:0 10px;background:#123a22;height:28px;line-height:28px;white-space:nowrap;display:inline-flex;align-items:center}
 .teamPick .pick b{color:#ffd94d}
+.teamGrid{display:grid;grid-template-columns:repeat(5,216px);gap:8px;width:1112px;margin:0 auto;justify-content:center}
 .teamBtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;width:216px;height:64px;flex:none;text-align:left;background:#123a22;color:#fff;border:2px solid #3fae5a;border-radius:8px;padding:7px 8px;font-size:13px;overflow:hidden}
 .teamBtn:hover{background:#1d5c2e}
 .teamBtn.selHome{border-color:#ffd94d;outline:3px solid #ffd94d}
@@ -86,10 +93,28 @@ button{cursor:pointer;font-family:inherit}
 .teamBtn .tag{font-size:9px;font-weight:bold;border-radius:3px;padding:0 4px;margin-left:4px;flex:none;height:14px;line-height:14px}
 .teamBtn .tagHome{color:#111;background:#ffd94d}
 .teamBtn .tagAway{color:#fff;background:#1d5c2e;border:1px solid #7db8ff}
+
+/* ---- match setup rows and formation card ---- */
+.setupRow{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:0 auto 8px;font-size:13px}
+.setupRow .setupLbl{font-weight:bold;color:#ffd94d;margin-left:14px}
+.setupRow .setupLbl:first-child{margin-left:0}
+.setupBtn{border:2px solid #3fae5a;background:#123a22;color:#fff;border-radius:6px;padding:4px 12px;font-size:13px}
+.setupBtn:hover{background:#1d5c2e}
+.setupBtn.sel{border-color:#ffd94d;outline:2px solid #ffd94d;background:#1d5c2e}
+#setupBlurb{font-size:12px;color:#9fc3e8;margin:0 auto 10px;max-width:900px;text-align:center}
 .formation{font-family:monospace;font-size:13px;background:#0d2137;border:2px solid #3fae5a;border-radius:8px;padding:10px 16px;color:#dce9f5;text-align:center;line-height:1.7;margin:0 auto 12px;width:420px}
 .formation b{color:#ffd94d}
-/* PENALTY SHOOTOUT overlay: the same .overlay frame as the menus, with a
-   shootout scoreboard line, one row of kick dots per team, and phase
+
+/* ---- village cup bracket ---- */
+.cupBracket{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin:10px auto;max-width:1100px}
+.cupCol{flex:1;background:#0d2137;border:2px solid #3fae5a;border-radius:8px;padding:10px}
+.cupCol h3{font-size:13px;color:#ffd94d;margin:0 0 8px;text-align:center}
+.cupTie{background:#123a22;border:2px solid #2b7a45;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px;text-align:center}
+.cupTie.cupYours{border-color:#ffd94d}
+.cupTie .cupWin{color:#ffd94d;font-weight:bold}
+
+/* PENALTY SHOOTOUT overlay: built on the same .overlay frame as the menus,
+   with a shootout scoreboard line, one row of kick dots per team, and phase
    blocks (aim / dive / result) that the script shows and hides. */
 #shootout h2{font-size:32px}
 #soScore{font-size:26px;font-weight:bold;color:#ffd94d;margin-bottom:6px}
@@ -99,7 +124,8 @@ button{cursor:pointer;font-family:inherit}
 #soAimTxt{font-size:18px;font-weight:bold;color:#ffd94d;min-height:26px}
 #shootout .zoneBtn{min-width:120px}
 #shootout .zoneBtn.sel{outline:4px solid #ffd94d;background:#1d5c2e}
-</style></head>
+</style>
+</head>
 <body>
 <div id="wrap">
 <div id="stage" tabindex="0">
@@ -259,20 +285,23 @@ A draw is not the end: the shootout is winnable — learn the keeper's dive patt
 </div>
 <script>
 "use strict";
-/* Soccer Pro Eleven — Winning Eleven PS2 graphics,
-   NES Soccer 1985 MOVEMENT (Febyano's clarification: movement, not graphics).
-   NES movement: 8 fixed directions, constant step speed, 2-frame walk,
-   ball in straight lines, camera that follows the ball in fixed steps.
-   Deterministic: no randomness and no wall clock in gameplay.
-   Clock ticks from a fixed 120s; AI uses a counter + sine of the tick. */
+/* Soccer Pro Eleven — PS2-style Winning Eleven look, with movement taken
+   from NES Soccer (1985), per Febyano: the NES influence is the movement,
+   not the graphics. Movement means 8 locked directions, a fixed step
+   speed, a 2-frame walk cycle, straight-line ball flight, and a camera
+   that trails the ball in small steps. Play is fully deterministic:
+   no random numbers and no wall clock inside the match. The clock simply
+   counts down from a fixed 120 seconds, and the AI works off a tick
+   counter plus the sine of the tick. */
 const $=id=>document.getElementById(id);
-const NS='http://www.w3.org/2000/svg'; /* moved up here: buildPlayerNodes() (called by resetPositions at load) needs NS via el() */
-/* Responsive fit (Febyano: layout was messy / cut off on a narrow window):
-   the stage is a fixed 1280x720 design (16:9, Febyano: the 480-tall stage
-   left wide black bars above/below on his screen), so scale it to fit any
-   viewport instead of overflowing. scale = min((vw-8)/1280, (vh-8)/720), capped at
-   1.5x so a 1920x1080 screen fills its width. The wrapper is resized to the
-   scaled size, so the page never scrolls and nothing is cut off. */
+const NS='http://www.w3.org/2000/svg'; /* hoisted up front: buildPlayerNodes(), reached from resetPositions at load, looks NS up through el() */
+/* Fitting the stage (Febyano: the layout looked messy and clipped in a
+   narrow window). The stage is a fixed 1280x720 design at 16:9 — the
+   earlier 480-tall stage left wide black bars top and bottom on his
+   screen — so it is scaled to whatever viewport is available instead of
+   overflowing. scale is min((vw-8)/1280, (vh-8)/720), capped at 1.5, so a
+   1920x1080 display fills its width. The wrapper takes the scaled size,
+   so the page never scrolls and nothing gets cut off. */
 function fitStage(){
   const s=Math.min((window.innerWidth-8)/1280,(window.innerHeight-8)/720,1.5);
   const stage=$('stage'), wrap=$('wrap');
@@ -283,11 +312,11 @@ function fitStage(){
   return s;
 }
 window.addEventListener('resize',fitStage);
-/* Febyano: the pitch was TOO BIG, then the stage was TOO SHORT (480 tall
-   left black bars) — new pitch is 888x420 in a 1280x720 stage (16:9),
-   centre 640,420, so BOTH goals fit in one frame and the field fills
-   a normal screen with almost no black bars.
-   Players are 0.25x their old size (see drawPlayer scale). */
+/* Febyano first said the pitch was TOO BIG, then the stage was TOO SHORT
+   (480 tall left black bars) — the pitch is now 888x420 inside the
+   1280x720 stage (16:9), centred on 640,420, so BOTH goals are visible
+   in a single frame and the field fills a normal screen with almost no
+   black bars. Players render at 0.25x their old size (see drawPlayer). */
 const PITCH={x0:196,y0:210,x1:1084,y1:630};
 const GOAL={y0:352,y1:488};
 const POSTS=[{x:196,y:352},{x:196,y:488},{x:1084,y:352},{x:1084,y:488}];
@@ -309,19 +338,19 @@ const TEAMS=[
 ];
 const NAMES=['Joko','Slamet','Andi','Tono','Yoga','Hendra','Made','Putu','Dimas','Bambang','Wawan','Sigit','Fajar','Eko','Riko','Budi','Agus','Dedi','Bima','Cakra','Raka','Gatot'];
 const NUMS=[1,2,3,4,5,6,7,8,9,10,11];
-/* 4-4-2 home positions: GK, 4 DF, 4 MF, 2 FW (home attacks right) */
+/* 4-4-2 home shape: GK, 4 DF, 4 MF, 2 FW (home attacks to the right) */
 const HOME_POS=[[212,420],[362,258],[362,366],[362,474],[362,582],[550,258],[550,366],[550,474],[550,582],[685,366],[685,474]];
 const SKINS=['#c68a5a','#8a5a2e','#5a3a1e','#e8b98a'];
 let homeIdx=0, awayIdx=1, selectPhase='home';
 let state='menu', tick=0, timeLeft=MATCH_LEN, scoreUs=0, scoreThem=0, paused=false, goalTimer=0, celeb=false;
 let ball={x:640,y:420,vx:0,vy:0,owner:'home'};
 let prevBall={x:640,y:420};
-/* SMOOTH RENDERING (Febyano: movement was choppy / patah-patah on his screen,
-   like a frame-by-frame flipbook, while web games on games.co.id are smooth):
-   the simulation still runs on a fixed 1/60s step (deterministic), but the
-   screen is drawn every animation frame with positions INTERPOLATED between
-   the previous and current simulation tick. prevBall / p.px / p.py hold the
-   previous tick's positions. snapPrev() is called whenever a position
+/* SMOOTH RENDERING (Febyano: movement looked choppy, like a flipbook,
+   while web games on games.co.id move smoothly). The simulation still
+   advances on a fixed 1/60s step (deterministic), but the screen is
+   painted every animation frame with positions INTERPOLATED between the
+   previous and current simulation tick. prevBall and p.px / p.py keep the
+   previous tick's positions. snapPrev() runs whenever a position
    teleports (kick-off reset, goal) so nothing slides across the pitch. */
 function snapPrev(){ for(const p of players){ p.px=p.x; p.py=p.y; } prevBall.x=ball.x; prevBall.y=ball.y; }
 let renderAlpha=1, lastOrderKey='', lastReorderTick=-100; /* 0..1 between the previous and current tick */
@@ -330,10 +359,10 @@ let keys={};
 let controlledId='h9', charging=false, chargePower=0, kickAnim=0, pendingKick=null, lastKickTick=-1000, lastKickTeam='none';
 let switchCooldown=0, passLineTimer=0, skill=0, skillFullSaid=false;
 let superCount=0, superActive=false, superWillScore=false, superSave=false;
-const SUPER_PATTERN=[1,1,0,1,1,1,0,1,1,0]; /* 7 gol dari 10 tendangan super, pola tetap */
-let superStartTick=0; /* when the current super shot was kicked (expiry safety net) */
-/* SUPER SHOT END (Febyano: the fire got stuck in the middle of the field):
-   the old code only cleared superActive on a goal or on the miss-save
+const SUPER_PATTERN=[1,1,0,1,1,1,0,1,1,0]; /* 7 goals out of 10 super shots, fixed pattern */
+let superStartTick=0; /* tick the current super shot was kicked (expiry safety net) */
+/* SUPER SHOT END (Febyano: the fire got stuck in the middle of the field).
+   The old code only cleared superActive on a goal or on the miss-save
    branch. A super shot that hit the post and was then picked up left
    superActive=true with a frozen trail behind — the flame stayed in
    midfield until the NEXT super shot cleared the trail. Every way a super
@@ -343,8 +372,8 @@ let superStartTick=0; /* when the current super shot was kicked (expiry safety n
    draws, so clearing the flag without the trail still leaves stale
    flame positions behind. */
 function clearSuperShot(){ superActive=false; trail=[]; }
-/* STEAL BALANCE (Febyano: AI was too hard to win the ball back from, and
-   when someone held the ball everyone piled on like a brawl / tawuran).
+/* STEAL BALANCE (Febyano: the AI was too hard to win the ball back from,
+   and when someone held the ball everyone piled on like a brawl).
    Old rule: ANY defender within 18px stole the ball INSTANTLY, every tick
    — so the ball flipped feet on the first touch and the whole crowd
    converged on the carrier. New rule: a steal only succeeds when the
@@ -382,7 +411,7 @@ function trySteal(defender, ownerSide){
   if(ball.owner!==ownerSide) return false;
   const car=carrier(); if(!car) return false;
   if(tick-carrierSinceTick<STEAL_SHIELD_TICKS) return false; /* carrier shield: no instant steal on first touch */
-  /* range is measured to the CARRIER, not the ball: the ball is glued to
+  /* Range is measured to the CARRIER, not the ball: the ball is glued to
      the carrier's feet (16px ahead of him), so the old ball-based range
      deadlocked the presser — he runs at the ball, stops within 6px of it
      (movePlayer's dead zone) facing the ball, with the carrier BEHIND
@@ -408,9 +437,9 @@ function trySteal(defender, ownerSide){
   return true;
 }
 let inBoxSaid=false, gkDiveHome=0, gkDiveAway=0;
-/* GOALKEEPER SAVES + DISTRIBUTION + AI SHOOTING (Febyano: AI never shoots,
-   GK rarely catches, and when he does he slides down the pitch with the
-   ball instead of kicking it out).
+/* GOALKEEPER SAVES + DISTRIBUTION + AI SHOOTING (Febyano: the AI never
+   shot, the GK rarely caught, and when he did he slid down the pitch
+   with the ball instead of kicking it out).
    Root causes found by probing the real code:
    1. The AI carrier had no dribble-to-goal behaviour — in the AI roles
       loop the carrier's target defaulted to its home position, so the AI
@@ -424,7 +453,7 @@ let inBoxSaid=false, gkDiveHome=0, gkDiveAway=0;
       miss pattern), and when the GK picked up a loose ball the ball sat
       4px below him, so his follow-the-ball code dragged him down
       0.21px/tick forever (420 -> 483 in 300 ticks, never distributing).
-   Fixes below: AI carrier dribbles at the goal and shoots in the box,
+   Fixes below: the AI carrier dribbles at the goal and shoots in the box,
    the bounce wall ignores the goal mouth, the GK dives and catches shots
    within reach, and a GK who holds the ball freezes, then kicks it
    upfield to a teammate. Counters aiShots / gkSaves are diagnostic
@@ -455,9 +484,9 @@ function logEvent(t){
 function statsLine(){
   /* The full-time match report, one line: shots, saves, steals and
      possession (each team's share of the ticks the ball was owned). */
-  const poss=stPossUs+stPossThem;
-  const pu=poss?Math.round(100*stPossUs/poss):50, pt=100-pu;
-  return 'Match report — Shots '+stShotsUs+' – '+stShotsThem+' • Saves '+stSavesUs+' – '+stSavesThem+' • Steals '+stStealsUs+' – '+stStealsThem+' • Possession '+pu+'% – '+pt+'%';
+  const totalPoss=stPossUs+stPossThem;
+  const possUs=totalPoss?Math.round(100*stPossUs/totalPoss):50, possThem=100-possUs;
+  return 'Match report — Shots '+stShotsUs+' – '+stShotsThem+' • Saves '+stSavesUs+' – '+stSavesThem+' • Steals '+stStealsUs+' – '+stStealsThem+' • Possession '+possUs+'% – '+possThem+'%';
 }
 /* AI SHOT POWER + TELEGRAPH (Febyano: AI shots were instant full-power
    out of nowhere — fixed power 16, fired the same tick the carrier
@@ -583,9 +612,9 @@ function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 const NES_STEP=Math.PI/4;
 function nesDir(dx,dy){
   if(!dx && !dy) return {x:0,y:0};
-  const k=Math.round(Math.atan2(dy,dx)/NES_STEP);
-  const a=k*NES_STEP;
-  return {x:Math.round(Math.cos(a)*1000)/1000, y:Math.round(Math.sin(a)*1000)/1000};
+  const stepIdx=Math.round(Math.atan2(dy,dx)/NES_STEP);
+  const ang=stepIdx*NES_STEP;
+  return {x:Math.round(Math.cos(ang)*1000)/1000, y:Math.round(Math.sin(ang)*1000)/1000};
 }
 /* NES 2-frame walk: legs only have two positions (left foot / right foot),
    flipping every few ticks while moving — like old pixel games.
@@ -619,133 +648,124 @@ function updateHUD(){
   /* HUD caching: only update HUD text when it changes — the old code set
      every textContent / style.width on every tick, even when nothing had
      changed, which is wasted layout work in the render loop. */
-  const score=scoreUs+' – '+scoreThem;
-  if(_hud.score!==score){ _hud.score=score; $('score').textContent=score; }
-  const m=Math.floor(timeLeft/60), s=timeLeft%60;
-  const clock=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
-  if(_hud.clock!==clock){ _hud.clock=clock; $('clock').textContent=clock; }
+  const scoreTxt=scoreUs+' – '+scoreThem;
+  if(_hud.score!==scoreTxt){ _hud.score=scoreTxt; $('score').textContent=scoreTxt; }
+  const mm=Math.floor(timeLeft/60), ss=timeLeft%60;
+  const clockTxt=(mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss;
+  if(_hud.clock!==clockTxt){ _hud.clock=clockTxt; $('clock').textContent=clockTxt; }
   const low=timeLeft<=15 && state==='playing';
   if(_hud.low!==low){ _hud.low=low; $('clock').classList.toggle('low',low); }
-  const hn=homeTeam().name.toUpperCase(), an=awayTeam().name.toUpperCase();
-  if(_hud.hn!==hn){ _hud.hn=hn; $('homeName').textContent=hn; }
-  if(_hud.an!==an){ _hud.an=an; $('awayName').textContent=an; }
-  const hs=homeTeam().captain+' & friends — HOME', as=awayTeam().captain+' & friends — AWAY';
-  if(_hud.hs!==hs){ _hud.hs=hs; $('homeSub').textContent=hs; }
-  if(_hud.as!==as){ _hud.as=as; $('awaySub').textContent=as; }
+  const homeTxt=homeTeam().name.toUpperCase(), awayTxt=awayTeam().name.toUpperCase();
+  if(_hud.hn!==homeTxt){ _hud.hn=homeTxt; $('homeName').textContent=homeTxt; }
+  if(_hud.an!==awayTxt){ _hud.an=awayTxt; $('awayName').textContent=awayTxt; }
+  const homeSubTxt=homeTeam().captain+' & friends — HOME', awaySubTxt=awayTeam().captain+' & friends — AWAY';
+  if(_hud.hs!==homeSubTxt){ _hud.hs=homeSubTxt; $('homeSub').textContent=homeSubTxt; }
+  if(_hud.as!==awaySubTxt){ _hud.as=awaySubTxt; $('awaySub').textContent=awaySubTxt; }
   const sk=Math.round(skill);
   if(_hud.sk!==sk){ _hud.sk=sk; $('skillFill').style.width=skill+'%'; $('skillBar').classList.toggle('full',skill>=100); }
   const cp=controlled();
-  const pi=cp.name.toUpperCase()+' #'+cp.num;
-  if(_hud.pi!==pi){ _hud.pi=pi; $('piName').textContent=pi; }
-  const pt=' — '+(cp.team==='home'?homeTeam().name:awayTeam().name)+' ('+(cp.team==='home'?'HOME':'AWAY')+')';
-  if(_hud.pt!==pt){ _hud.pt=pt; $('piTeam').textContent=pt; }
+  const piTxt=cp.name.toUpperCase()+' #'+cp.num;
+  if(_hud.pi!==piTxt){ _hud.pi=piTxt; $('piName').textContent=piTxt; }
+  const ptTxt=' — '+(cp.team==='home'?homeTeam().name:awayTeam().name)+' ('+(cp.team==='home'?'HOME':'AWAY')+')';
+  if(_hud.pt!==ptTxt){ _hud.pt=ptTxt; $('piTeam').textContent=ptTxt; }
   const st=Math.round(cp.stamina);
   if(_hud.st!==st){ _hud.st=st; $('piStam').style.width=cp.stamina+'%'; }
 }
 const _hud={};
 /* --- SVG drawing --- */
 /* (NS is declared at the top of the script, above the first resetPositions call) */
-function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function el(name,props,host){const node=document.createElementNS(NS,name);for(const key in props)node.setAttribute(key,props[key]);if(host)host.appendChild(node);return node;}
 (function(){
   const g=$('crowd');
-  const cols=['#e63946','#ffd94d','#7ed491','#fff','#4da3ff','#ff9f43'];
-  for(let r=0;r<3;r++)for(let i=0;i<64;i++){
-    el('circle',{cx:14+i*20,cy:64+r*16,r:5,fill:cols[(i+r*7)%6]},g);
-    el('circle',{cx:14+i*20,cy:60+r*16,r:4,fill:'#f5c99a'},g);
+  const palette=['#e63946','#ffd94d','#7ed491','#fff','#4da3ff','#ff9f43'];
+  for(let row=0;row<3;row++)for(let idx=0;idx<64;idx++){
+    el('circle',{cx:14+idx*20,cy:64+row*16,r:5,fill:palette[(idx+row*7)%6]},g);
+    el('circle',{cx:14+idx*20,cy:60+row*16,r:4,fill:'#f5c99a'},g);
   }
-  /* grass texture: deterministic blades + light patches (PS2-style) */
+  /* Grass texture: fixed pseudo-random blades and pale patches, PS2 look. */
   const gt=$('grassTex');
-  for(let i=0;i<260;i++){
-    const x=200+((i*97)%880), y=215+((i*53)%400);
-    el('line',{x1:x,y1:y,x2:x+2,y2:y-4,stroke:'#ffffff','stroke-width':1,opacity:.10},gt);
+  for(let idx=0;idx<260;idx++){
+    const bx=200+((idx*97)%880), by=215+((idx*53)%400);
+    el('line',{x1:bx,y1:by,x2:bx+2,y2:by-4,stroke:'#ffffff','stroke-width':1,opacity:.10},gt);
   }
-  for(let i=0;i<40;i++){
-    const x=210+((i*173)%860), y=220+((i*89)%380);
-    el('ellipse',{cx:x,cy:y,rx:26,ry:10,fill:'#ffffff',opacity:.05},gt);
+  for(let idx=0;idx<40;idx++){
+    const px=210+((idx*173)%860), py=220+((idx*89)%380);
+    el('ellipse',{cx:px,cy:py,rx:26,ry:10,fill:'#ffffff',opacity:.05},gt);
   }
 })();
 function shade(hex,amt){
-  const n=parseInt(hex.slice(1),16);
-  let r=(n>>16)+amt, g=((n>>8)&255)+amt, b=(n&255)+amt;
-  r=clamp(r,0,255); g=clamp(g,0,255); b=clamp(b,0,255);
-  return '#'+((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');
+  const val=parseInt(hex.slice(1),16);
+  let red=(val>>16)+amt, green=((val>>8)&255)+amt, blue=(val&255)+amt;
+  red=clamp(red,0,255); green=clamp(green,0,255); blue=clamp(blue,0,255);
+  return '#'+((red<<16)|(green<<8)|blue).toString(16).padStart(6,'0');
 }
 /* Human-shaped player, PS2 broadcast style: head, shaded shirt with number,
    arms, shorts, legs with alternating walk swing, boots, ellipse shadow.
    Scale grows toward the front of the pitch (depth). */
-/* Name-label collision fix (Febyano: names piled up near the centre):
-   at 25% player size, 22 names cannot all fit. Only the controlled player
-   and the ball carrier always show a name; every other player shows a name
-   only if no already-kept label is within 34px horizontally / 14px
-   vertically. The shirt number is always drawn, so teams stay readable. */
-/* Human-shaped player, PS2 broadcast style: head, shaded shirt with number,
-   arms, shorts, legs with alternating walk swing, boots, ellipse shadow.
-   Scale grows toward the front of the pitch (depth). */
-/* SMOOTH RENDERING (Febyano: choppy, frame by frame): the old drawPlayer()
-   created ~15 brand-new SVG nodes per player on EVERY render, and render()
-   cleared the whole players group first — about 350 nodes created and
-   thrown away 60 times a second. That is what made the game heavy and
-   choppy, exactly as Febyano guessed ("kemungkinan berat karena frame by
-   frame"). Like smooth web games on games.co.id: static scenery is drawn
-   once, and each player owns ONE persistent SVG group, built once by
-   createPlayerNodes(); every frame drawPlayer() only changes that group's
-   `transform` attribute and the leg/arm endpoints — no nodes are created,
-   no innerHTML, no rebuild. */
+/* Name labels: at 25% player size, 22 names cannot all fit side by side.
+   Only the controlled player and the ball carrier always get a name; any
+   other player gets one only when no kept label sits within 34px across
+   and 14px down from his. The shirt number is always drawn, so teams
+   stay readable without names. */
+/* SMOOTH RENDERING: the old drawPlayer() built ~15 fresh SVG nodes per
+   player on EVERY frame, and render() wiped the whole players group
+   first — roughly 350 nodes created and thrown away 60 times a second,
+   which is what made the game heavy and choppy. Like smooth web games:
+   the scenery is drawn once, each player owns ONE lasting SVG group
+   built a single time by createPlayerNodes(), and every frame drawPlayer()
+   only edits that group's `transform` plus the leg/arm endpoints — no
+   nodes are created, no innerHTML, no rebuild. */
 function createPlayerNodes(p){
-  const g=el('g',{},$('players'));
+  const group=el('g',{},$('players'));
   const pt={};
-  pt.shadow=el('ellipse',{cx:0,cy:19,rx:40,ry:10,fill:'#000',opacity:.32},g); /* shadow: ellipse under feet */
-  pt.legL=el('line',{x1:-3,y1:2,x2:-4,y2:17,stroke:'#1a1a1a','stroke-width':4,'stroke-linecap':'round'},g);
-  pt.legR=el('line',{x1:3,y1:2,x2:4,y2:17,stroke:'#1a1a1a','stroke-width':4,'stroke-linecap':'round'},g);
-  pt.bootL=el('ellipse',{cx:-4,cy:18,rx:5,ry:2.5,fill:'#111'},g);
-  pt.bootR=el('ellipse',{cx:4,cy:18,rx:5,ry:2.5,fill:'#111'},g);
-  el('rect',{x:-6,y:-3,width:12,height:8,rx:2,fill:p.shorts,stroke:'#111','stroke-width':1},g);
-  pt.armL=el('line',{x1:-9,y1:-14,x2:-13,y2:-1,stroke:p.skin,'stroke-width':3.5,'stroke-linecap':'round'},g);
-  pt.armR=el('line',{x1:9,y1:-14,x2:13,y2:-1,stroke:p.skin,'stroke-width':3.5,'stroke-linecap':'round'},g);
+  pt.shadow=el('ellipse',{cx:0,cy:19,rx:40,ry:10,fill:'#000',opacity:.32},group); /* shadow: ellipse under feet */
+  pt.legL=el('line',{x1:-3,y1:2,x2:-4,y2:17,stroke:'#1a1a1a','stroke-width':4,'stroke-linecap':'round'},group);
+  pt.legR=el('line',{x1:3,y1:2,x2:4,y2:17,stroke:'#1a1a1a','stroke-width':4,'stroke-linecap':'round'},group);
+  pt.bootL=el('ellipse',{cx:-4,cy:18,rx:5,ry:2.5,fill:'#111'},group);
+  pt.bootR=el('ellipse',{cx:4,cy:18,rx:5,ry:2.5,fill:'#111'},group);
+  el('rect',{x:-6,y:-3,width:12,height:8,rx:2,fill:p.shorts,stroke:'#111','stroke-width':1},group);
+  pt.armL=el('line',{x1:-9,y1:-14,x2:-13,y2:-1,stroke:p.skin,'stroke-width':3.5,'stroke-linecap':'round'},group);
+  pt.armR=el('line',{x1:9,y1:-14,x2:13,y2:-1,stroke:p.skin,'stroke-width':3.5,'stroke-linecap':'round'},group);
   /* shirt with PS2 shading: highlight top, shade bottom, number */
-  el('rect',{x:-11,y:-19,width:22,height:18,rx:5,fill:p.kit,stroke:'#111','stroke-width':1.2},g);
-  el('rect',{x:-11,y:-19,width:22,height:6,rx:3,fill:'#fff',opacity:.22},g);
-  el('rect',{x:-11,y:-7,width:22,height:6,rx:3,fill:'#000',opacity:.16},g);
-  el('circle',{cx:0,cy:-26,r:8.5,fill:p.skin,stroke:'#111','stroke-width':1},g);
-  el('path',{d:'M-8.5 -27 Q0 -35 8.5 -27 L8.5 -25 Q0 -30 -8.5 -25 Z',fill:'#14100c'},g);
-  el('rect',{x:-8.5,y:-28,width:17,height:3,fill:p.kit},g);
-  /* number + name + marker: drawn UNSCALED in their own group (outside the
-     0.25x body scale) so the kit number stays visible and the name readable */
-  const lg=el('g',{},$('players'));
-  const num=el('text',{x:0,y:-13,'font-size':8,'font-weight':'bold',fill:'#fff','text-anchor':'middle',class:'player-label'},lg); num.textContent=p.num;
-  const nameT=el('text',{x:0,y:13,'font-size':8,class:'player-label'},lg); nameT.textContent=p.name+(p.id==='h9'&&homeIdx===0?' \u2605':'');
-  const mg=el('g',{},lg);
-  el('polygon',{points:'0,-24 -4,-18 4,-18',fill:'#ffd94d',stroke:'#000','stroke-width':1},mg); /* WE marker arrow, 8x6 */
-  el('ellipse',{cx:0,cy:6,rx:6,ry:2,fill:'none',stroke:'#ffd94d','stroke-width':1.5},mg); /* WE ring */
-  el('rect',{x:-12,y:16,width:24,height:4,rx:2,fill:'#111',stroke:'#fff','stroke-width':1},mg);
-  const stam=el('rect',{x:-11,y:17,width:22,height:2,fill:'#7ed491'},mg);
-  p._g=g; p._lg=lg; p._mg=mg; p._parts=pt; p._num=num; p._name=nameT; p._stam=stam;
+  el('rect',{x:-11,y:-19,width:22,height:18,rx:5,fill:p.kit,stroke:'#111','stroke-width':1.2},group);
+  el('rect',{x:-11,y:-19,width:22,height:6,rx:3,fill:'#fff',opacity:.22},group);
+  el('rect',{x:-11,y:-7,width:22,height:6,rx:3,fill:'#000',opacity:.16},group);
+  el('circle',{cx:0,cy:-26,r:8.5,fill:p.skin,stroke:'#111','stroke-width':1},group);
+  el('path',{d:'M-8.5 -27 Q0 -35 8.5 -27 L8.5 -25 Q0 -30 -8.5 -25 Z',fill:'#14100c'},group);
+  el('rect',{x:-8.5,y:-28,width:17,height:3,fill:p.kit},group);
+  /* Number, name and marker live in their own group, drawn UNSCALED
+     (outside the 0.25x body scale), so the kit number stays visible
+     and the name stays readable. */
+  const labelGroup=el('g',{},$('players'));
+  const numText=el('text',{x:0,y:-13,'font-size':8,'font-weight':'bold',fill:'#fff','text-anchor':'middle',class:'player-label'},labelGroup); numText.textContent=p.num;
+  const nameText=el('text',{x:0,y:13,'font-size':8,class:'player-label'},labelGroup); nameText.textContent=p.name+(p.id==='h9'&&homeIdx===0?' \u2605':'');
+  const markerGroup=el('g',{},labelGroup);
+  el('polygon',{points:'0,-24 -4,-18 4,-18',fill:'#ffd94d',stroke:'#000','stroke-width':1},markerGroup); /* WE marker arrow, 8x6 */
+  el('ellipse',{cx:0,cy:6,rx:6,ry:2,fill:'none',stroke:'#ffd94d','stroke-width':1.5},markerGroup); /* WE ring */
+  el('rect',{x:-12,y:16,width:24,height:4,rx:2,fill:'#111',stroke:'#fff','stroke-width':1},markerGroup);
+  const stamBar=el('rect',{x:-11,y:17,width:22,height:2,fill:'#7ed491'},markerGroup);
+  p._g=group; p._lg=labelGroup; p._mg=markerGroup; p._parts=pt; p._num=numText; p._name=nameText; p._stam=stamBar;
 }
 function buildPlayerNodes(){
   $('players').innerHTML='';
   for(const p of players) createPlayerNodes(p);
 }
-/* Name-label collision fix (Febyano: names piled up near the centre):
-   at 25% player size, 22 names cannot all fit. Only the controlled player
-   and the ball carrier always show a name; every other player shows a name
-   only if no already-kept label is within 34px horizontally / 14px
-   vertically. The shirt number is always drawn, so teams stay readable. */
 function drawPlayer(p, showName){
   /* Febyano: players are 0.25x their old size (NES 1985: tiny players on a
      whole pitch). The body is scaled 0.25x; number/name/marker are drawn
      in a separate unscaled group so they stay visible and readable. */
   if(!p._g) createPlayerNodes(p);
-  /* interpolated render position: smooth between the previous and current
-     simulation tick (renderAlpha = acc/STEP from the game loop) */
-  const ix=p.px+(p.x-p.px)*renderAlpha, iy=p.py+(p.y-p.py)*renderAlpha;
-  const depth=0.92+((iy-PITCH.y0)/(PITCH.y1-PITCH.y0))*0.28;
-  p._g.setAttribute('transform',`translate(${ix.toFixed(2)},${iy.toFixed(2)}) scale(${(depth*0.25).toFixed(3)})`);
+  /* Interpolated render position: smooth between the previous and current
+     simulation tick (renderAlpha = acc/STEP from the game loop). */
+  const sx=p.px+(p.x-p.px)*renderAlpha, sy=p.py+(p.y-p.py)*renderAlpha;
+  const depth=0.92+((sy-PITCH.y0)/(PITCH.y1-PITCH.y0))*0.28;
+  p._g.setAttribute('transform',`translate(${sx.toFixed(2)},${sy.toFixed(2)}) scale(${(depth*0.25).toFixed(3)})`);
   /* Smooth walk: legs swing with Math.sin(walkPhase) — a continuous wave
      synced to speed — not the old binary 2-frame flip,
      which jerked the legs between two positions and read as choppy. */
-  const swing=p.moving?Math.sin(p.walkPhase)*7:0;
-  const kickSwing=p.kick>0?14:0;
-  const legSwing=swing+kickSwing*p.fx;
+  const walkSwing=p.moving?Math.sin(p.walkPhase)*7:0;
+  const kickBoost=p.kick>0?14:0;
+  const legSwing=walkSwing+kickBoost*p.fx;
   const pt=p._parts;
   /* PERF: a player who is standing still with no kick has nothing to
      animate — skip his 6 leg/arm attribute writes entirely. His limbs
@@ -757,14 +777,14 @@ function drawPlayer(p, showName){
     pt.legR.setAttribute('x2',(4+legSwing*0.7).toFixed(2));
     pt.bootL.setAttribute('cx',(-4-legSwing*0.7).toFixed(2));
     pt.bootR.setAttribute('cx',(4+legSwing*0.7).toFixed(2));
-    pt.armL.setAttribute('x2',(-13+swing*0.6).toFixed(2));
-    pt.armR.setAttribute('x2',(13-swing*0.6).toFixed(2));
+    pt.armL.setAttribute('x2',(-13+walkSwing*0.6).toFixed(2));
+    pt.armR.setAttribute('x2',(13-walkSwing*0.6).toFixed(2));
   }
-  p._lg.setAttribute('transform',`translate(${ix.toFixed(2)},${iy.toFixed(2)})`);
+  p._lg.setAttribute('transform',`translate(${sx.toFixed(2)},${sy.toFixed(2)})`);
   p._name.style.display=showName?'':'none';
-  const isCtrl=p.id===controlledId;
-  p._mg.style.display=isCtrl?'':'none';
-  if(isCtrl){
+  const isControlled=p.id===controlledId;
+  p._mg.style.display=isControlled?'':'none';
+  if(isControlled){
     p._stam.setAttribute('width',Math.max(0,22*p.stamina/100).toFixed(1));
     p._stam.setAttribute('fill',p.stamina>30?'#7ed491':'#ff6b6b');
   }
@@ -784,18 +804,18 @@ function renderRadar(){
     svg._last=[];
   }
   players.forEach((p,i)=>{
-    const d=svg._dots[i];
-    /* PERF: radar dots only move when the player actually moved on the
-       radar (>0.5px) — most players hold formation most of the time, so
-       most dots skip their writes most frames. */
+    const dot=svg._dots[i];
+    /* PERF: a radar dot only moves when the player actually moved on the
+       radar (more than 0.5px) — most players hold formation most of the
+       time, so most dots skip their writes most frames. */
     const nx=4+((p.x-PITCH.x0)/(PITCH.x1-PITCH.x0))*152, ny=4+((p.y-PITCH.y0)/(PITCH.y1-PITCH.y0))*56;
     const last=svg._last[i];
     if(!last || Math.abs(last.x-nx)>0.5 || Math.abs(last.y-ny)>0.5){
-      d.setAttribute('cx',nx); d.setAttribute('cy',ny); svg._last[i]={x:nx,y:ny};
+      dot.setAttribute('cx',nx); dot.setAttribute('cy',ny); svg._last[i]={x:nx,y:ny};
     }
-    d.setAttribute('r',p.id===controlledId?4:3);
-    d.setAttribute('fill',p.team==='home'?homeTeam().kit:awayTeam().kit);
-    d.setAttribute('stroke',p.id===controlledId?'#fff':'#000');
+    dot.setAttribute('r',p.id===controlledId?4:3);
+    dot.setAttribute('fill',p.team==='home'?homeTeam().kit:awayTeam().kit);
+    dot.setAttribute('stroke',p.id===controlledId?'#fff':'#000');
   });
   svg._ball.setAttribute('cx',4+((ball.x-PITCH.x0)/(PITCH.x1-PITCH.x0))*152);
   svg._ball.setAttribute('cy',4+((ball.y-PITCH.y0)/(PITCH.y1-PITCH.y0))*56);
@@ -806,52 +826,51 @@ function render(alpha){
      position between the previous and current simulation tick, so on a
      120Hz screen the picture moves every frame instead of jumping every
      other frame, and on a 60Hz screen it lands exactly on the tick.
-     Nothing is rebuilt here: players/ball/trail are persistent nodes,
-     only transform/attribute values change — like games.co.id web games. */
+     Nothing is rebuilt here: players, ball and trail are persistent
+     nodes; only transform/attribute values change — like web games. */
   renderAlpha=(alpha===undefined)?1:clamp(alpha,0,1);
-  const sorted=players.slice().sort((a,b)=>a.y-b.y);
-  /* label visibility: controlled + carrier always named; others only when
-     their label would not collide with an already-kept label */
-  const car=carrier(), ctrl=controlled();
-  const kept=[], labelFor=new Map();
-  /* PILE-UP LABELS (Febyano: names piled up unreadably in the left box):
-     the old collision box was 34px wide / 14px tall, but a name in 8px
-     bold is ~30-45px wide, so names 35-50px apart still overlapped on
-     screen — the probe counted 3-6 overlapping label pairs in the box.
-     The box is now 50px x 20px, and on top of that, any player with 3+
-     other players within 60px (a real cluster) hides his name unless he
-     is the controlled player or the ball carrier — in a crowd only the
-     two names that matter are shown. */
+  const byDepth=players.slice().sort((a,b)=>a.y-b.y);
+  /* Label visibility: controlled player + carrier always named; others
+     only when their label would not collide with an already-kept one. */
+  const ballCarrier=carrier(), active=controlled();
+  const placed=[], labelFor=new Map();
+  /* PILE-UP LABELS: the old collision box was 34px wide / 14px tall, but
+     a name in 8px bold is ~30-45px wide, so names 35-50px apart still
+     overlapped on screen — the probe counted 3-6 overlapping label pairs
+     in the box. The box is now 50px x 20px, and on top of that, any
+     player with 3+ other players within 60px (a real cluster) hides his
+     name unless he is the controlled player or the ball carrier — in a
+     crowd only the two names that matter are shown. */
   const clusterCount=new Map();
   for(const p of players){ let c=0; for(const q of players){ if(q!==p && Math.hypot(p.x-q.x,p.y-q.y)<60) c++; } clusterCount.set(p.id,c); }
-  const ordered=[car, ctrl].concat(sorted).filter((p,i,a)=>p && a.indexOf(p)===i);
-  for(const p of ordered){
-    if(p===car){ labelFor.set(p.id,true); kept.push({x:p.x,y:p.y}); continue; } /* the ball carrier's name is always shown — you need to know who has the ball */
-    const clash=kept.some(k=>Math.abs(k.x-p.x)<50 && Math.abs(k.y-p.y)<20);
-    const crowded=(clusterCount.get(p.id)||0)>=3;
-    /* the controlled player is clash-checked too: when he duels the
+  const labelOrder=[ballCarrier, active].concat(byDepth).filter((p,i,a)=>p && a.indexOf(p)===i);
+  for(const p of labelOrder){
+    if(p===ballCarrier){ labelFor.set(p.id,true); placed.push({x:p.x,y:p.y}); continue; } /* the ball carrier's name is always shown — you need to know who has the ball */
+    const overlap=placed.some(k=>Math.abs(k.x-p.x)<50 && Math.abs(k.y-p.y)<20);
+    const inCrowd=(clusterCount.get(p.id)||0)>=3;
+    /* The controlled player is clash-checked too: when he duels the
        carrier (within steal range, ~18px apart) his name would sit on
        top of the carrier's — he keeps his yellow marker/ring, so his
        name hides until they separate. The old code showed BOTH names
-       unconditionally, which is exactly the overlap Febyano saw. */
-    labelFor.set(p.id,!clash && !crowded);
-    if(!clash && !crowded) kept.push({x:p.x,y:p.y});
+       unconditionally, which is exactly the overlap that was seen. */
+    labelFor.set(p.id,!overlap && !inCrowd);
+    if(!overlap && !inCrowd) placed.push({x:p.x,y:p.y});
   }
-  /* depth order: re-append the persistent groups only when the y-order
-     actually changes (pointer moves, no nodes created, no rebuild) */
-  const orderKey=sorted.map(p=>p.id).join(',');
+  /* Depth order: re-append the persistent groups only when the y-order
+     actually changes (pointer moves, no nodes created, no rebuild). */
+  const depthKey=byDepth.map(p=>p.id).join(',');
   /* PERF: depth re-ordering re-appends all 44 player groups, so it is
      throttled to at most once every 5 ticks — the old code did it on
      every frame the y-order changed, which in a moving match is nearly
      every frame. Depth is cosmetic; a 5-tick delay is invisible. */
-  if(orderKey!==lastOrderKey && tick-lastReorderTick>=5){
+  if(depthKey!==lastOrderKey && tick-lastReorderTick>=5){
     lastReorderTick=tick;
-    lastOrderKey=orderKey;
-    for(const p of sorted){ $('players').appendChild(p._g); $('players').appendChild(p._lg); }
+    lastOrderKey=depthKey;
+    for(const p of byDepth){ $('players').appendChild(p._g); $('players').appendChild(p._lg); }
   }
-  for(const p of sorted){ drawPlayer(p, labelFor.get(p.id)); }
-  /* ball trail for super shot (flame): 6 persistent circles, created once;
-     only their position/opacity change — never rebuilt per frame */
+  for(const p of byDepth){ drawPlayer(p, labelFor.get(p.id)); }
+  /* Ball trail for a super shot (flame): 6 persistent circles, created
+     once; only their position/opacity change — never rebuilt per frame. */
   const tg=$('ballTrail');
   if(!tg._dots){
     tg._dots=[];
@@ -863,29 +882,29 @@ function render(alpha){
     if(superActive && tp){ d.setAttribute('cx',tp.x.toFixed(1)); d.setAttribute('cy',tp.y.toFixed(1)); d.setAttribute('opacity',.7-i*0.09); }
     else d.setAttribute('opacity',0);
   });
-  const b=$('ball'); b.setAttribute('cx',bx.toFixed(2)); b.setAttribute('cy',by.toFixed(2));
-  b.setAttribute('fill', superActive?'#ff8c00':'url(#ballShade)');
-  const bp=$('ballPatch'); bp.setAttribute('transform',`translate(${(bx-640).toFixed(2)},${(by-420).toFixed(2)}) rotate(${ballRot.toFixed(1)} 640 420)`);
-  const bs=$('ballShadow'); bs.setAttribute('cx',bx.toFixed(2)); bs.setAttribute('cy',(by+12).toFixed(2));
-  /* camera: smooth lerp toward the ball, following the ball — NOT fixed
+  const ballEl=$('ball'); ballEl.setAttribute('cx',bx.toFixed(2)); ballEl.setAttribute('cy',by.toFixed(2));
+  ballEl.setAttribute('fill', superActive?'#ff8c00':'url(#ballShade)');
+  const patchEl=$('ballPatch'); patchEl.setAttribute('transform',`translate(${(bx-640).toFixed(2)},${(by-420).toFixed(2)}) rotate(${ballRot.toFixed(1)} 640 420)`);
+  const shadowEl=$('ballShadow'); shadowEl.setAttribute('cx',bx.toFixed(2)); shadowEl.setAttribute('cy',(by+12).toFixed(2));
+  /* Camera: smooth lerp toward the ball, following the ball — NOT fixed
      1px steps. The camera only drifts a few px, because the whole pitch
      fits in one frame. */
   const tx=clamp((bx-640)*0.01,-4,4), ty=clamp((by-420)*0.01,-3,3);
   camX=lerpCam(camX,tx); camY=lerpCam(camY,ty);
   $('pitch').style.transform=`translate(${camX.toFixed(2)}px,${camY.toFixed(2)}px)`;
-  /* power bar near the shooter while charging (interpolated position).
+  /* Power bar near the shooter while charging (interpolated position).
      Also shown for the AI wind-up: while the AI carrier winds up for a
      shot, his power bar fills above him for 0.6s, so the shot is
      telegraphed and never comes out of nowhere. */
-  const pb=$('powerBar');
+  const bar=$('powerBar');
   const aiSrc=aiWindup>0?players.find(p=>p.id===aiWindupId):null;
   if(charging || aiSrc){
-    const cp=charging?controlled():aiSrc;
-    const cx=cp.px+(cp.x-cp.px)*renderAlpha, cy=cp.py+(cp.y-cp.py)*renderAlpha;
-    pb.classList.remove('hidden');
-    pb.style.left=(cx-20)+'px'; pb.style.top=(cy-40)+'px';
+    const shooter=charging?controlled():aiSrc;
+    const shooterX=shooter.px+(shooter.x-shooter.px)*renderAlpha, shooterY=shooter.py+(shooter.y-shooter.py)*renderAlpha;
+    bar.classList.remove('hidden');
+    bar.style.left=(shooterX-20)+'px'; bar.style.top=(shooterY-40)+'px';
     $('powerFill').style.width=(charging?chargePower:((36-aiWindup)/36*100))+'%';
-  } else pb.classList.add('hidden');
+  } else bar.classList.add('hidden');
   renderRadar();
   updateHUD();
 }
@@ -894,20 +913,20 @@ function kickBall(tx,ty,power){
   /* The ball leaves in ONE straight line toward its target, at the exact
      angle it was kicked — NOT snapped to 8 NES directions any more.
      BUG FIX (Febyano: "susah gol, ditangkap terus sama kiper"): the old
-     kickBall snapped every shot to one of 8 directions, and the loose-ball
-     code re-snapped it EVERY tick. An aimed shot 60px off-centre from
-     200px away is only 17° off straight, so it snapped to due-east —
-     straight at the keeper, who saved it every time. A steeper aim snapped
-     to 45° and flew over the bar. So the player literally could not place
-     a shot into the corner. Now a shot goes where it is aimed (low/high
-     with Up/Down), and the keeper must be beaten by placement.
+     kickBall rounded every shot to one of 8 directions, and the loose-ball
+     code re-rounded it EVERY tick. An aimed shot 60px off-centre from
+     200px away is only 17° off straight, so it rounded to due-east —
+     straight at the keeper, who saved it every time. A steeper aim
+     rounded to 45° and flew over the bar. So the player literally could
+     not place a shot into the corner. Now a shot goes where it is aimed
+     (low/high with Up/Down), and the keeper must be beaten by placement.
      PLAYER movement stays 8-direction NES (nesDir); only the kicked ball
      keeps its exact straight line, like a real shot. Passes use this too
      — a pass now flies straight to its teammate instead of snapping east. */
   const dx=tx-ball.x, dy=ty-ball.y, d=Math.hypot(dx,dy)||1;
-  /* remember who kicked (the ball was theirs until now): the trap below
-     lets opponents intercept a pass/goal kick only once it is 15+ ticks
-     out, so the presser standing on the passer cannot trap it instantly. */
+  /* note who kicked (the ball was theirs until now): the trap below lets
+     opponents intercept a pass/goal kick only once it is 15+ ticks out,
+     so the presser standing on the passer cannot trap it instantly. */
   lastKickTeam=ball.owner; lastKickTick=tick;
   ball.vx=dx/d*power; ball.vy=dy/d*power; ball.owner='none';
 }
@@ -935,8 +954,8 @@ function distributeGK(side){
      ball still goes upfield to a midfielder — just the most open one. */
   const foes=outfield(side==='home'?'away':'home');
   const best=mates.slice().sort((a,b)=>{
-    const oa=Math.min(...foes.map(f=>dist(a,f))), ob=Math.min(...foes.map(f=>dist(b,f)));
-    return (ob-Math.abs(b.x-tx0)/4)-(oa-Math.abs(a.x-tx0)/4);
+    const roomA=Math.min(...foes.map(f=>dist(a,f))), roomB=Math.min(...foes.map(f=>dist(b,f)));
+    return (roomB-Math.abs(b.x-tx0)/4)-(roomA-Math.abs(a.x-tx0)/4);
   })[0];
   kickBall(best.x,best.y,8); /* exact direction now, so the goal kick flies
     straight to its receiver instead of snapping due east/west and
@@ -968,11 +987,11 @@ function distributeGK(side){
    saved nearly everything. Now a corner shot beats him. */
 function gkTargetY(gk){
   if(ball.owner==='none' && Math.hypot(ball.vx,ball.vy)>=10){
-    const dir=gk.id==='h0'?-1:1;
-    if((dir<0 && ball.vx<0) || (dir>0 && ball.vx>0)){
-      const goalX=gk.id==='h0'?196:1084;
-      const t=(goalX-ball.x)/ball.vx;
-      if(t>=0 && t<40) return clamp(ball.y+ball.vy*t, GOAL.y0+8, GOAL.y1-8);
+    const side=gk.id==='h0'?-1:1;
+    if((side<0 && ball.vx<0) || (side>0 && ball.vx>0)){
+      const lineX=gk.id==='h0'?196:1084;
+      const eta=(lineX-ball.x)/ball.vx;
+      if(eta>=0 && eta<40) return clamp(ball.y+ball.vy*eta, GOAL.y0+8, GOAL.y1-8);
     }
   }
   return clamp(420+(ball.y-420)*0.25, 385, 455);
@@ -1040,8 +1059,8 @@ function chargedShoot(){
      the goal from the centre circle (range 625px > 444px to the goal). */
   const power=10+chargePower/100*14;
   const cp=controlled();
-  const aimY=420+(keys['ArrowUp']||keys['w']?-60:0)+(keys['ArrowDown']||keys['s']?60:0);
-  startKick(1100,aimY,power*homeTeam().power);
+  const targetY=420+(keys['ArrowUp']||keys['w']?-60:0)+(keys['ArrowDown']||keys['s']?60:0);
+  startKick(1100,targetY,power*homeTeam().power);
   stShotsUs++; /* match report: a charged shot taken */
   say(cp.name+(chargePower>70?' shoots HARD!':' shoots a placed shot!'),cp.name);
   chargePower=0;
@@ -1051,36 +1070,36 @@ function pass(){
   const cp=controlled();
   if(dist(cp,ball)>48) return;
   const mates=outfield('home').filter(p=>p.id!==cp.id);
-  let best=null, bs=-1e9;
+  let pick=null, topScore=-1e9;
   for(const m of mates){
     const dx=m.x-cp.x, dy=m.y-cp.y, d=Math.hypot(dx,dy)||1;
     const align=(dx*cp.fx+dy*cp.fy)/d; /* facing direction matters, like WE */
     const score=align*2-d/400;
-    if(score>bs){bs=score;best=m;}
+    if(score>topScore){topScore=score;pick=m;}
   }
-  if(!best) return;
-  showPassLine(best.x,best.y);
-  startKick(best.x,best.y,7);
+  if(!pick) return;
+  showPassLine(pick.x,pick.y);
+  startKick(pick.x,pick.y,7);
   ball.owner='home';
   gainSkill(12);
-  say(cp.name+' passes to '+best.name+'!',cp.name);
+  say(cp.name+' passes to '+pick.name+'!',cp.name);
   /* control follows the pass: you take over the receiver, not the passer */
-  controlledId=best.id; switchCooldown=30;
+  controlledId=pick.id; switchCooldown=30;
 }
 function throughPass(){
   if(state!=='playing'||paused) return;
   const cp=controlled();
   if(dist(cp,ball)>48) return;
   const mates=outfield('home').filter(p=>p.id!==cp.id);
-  let best=null;
-  for(const m of mates){ if(!best || m.x>best.x) best=m; }
-  if(!best) return;
-  const tx=clamp(best.x+70,PITCH.x0,PITCH.x1), ty=best.y;
-  showPassLine(tx,ty);
-  startKick(tx,ty,9);
-  say(cp.name+' through pass to '+best.name+' who is running!',cp.name);
+  let pick=null;
+  for(const m of mates){ if(!pick || m.x>pick.x) pick=m; }
+  if(!pick) return;
+  const leadX=clamp(pick.x+70,PITCH.x0,PITCH.x1), leadY=pick.y;
+  showPassLine(leadX,leadY);
+  startKick(leadX,leadY,9);
+  say(cp.name+' through pass to '+pick.name+' who is running!',cp.name);
   /* control follows the through pass: you take over the running receiver */
-  controlledId=best.id; switchCooldown=30;
+  controlledId=pick.id; switchCooldown=30;
 }
 function superShot(){
   if(state!=='playing'||paused) return;
@@ -1091,19 +1110,19 @@ function superShot(){
   superCount++;
   superWillScore=SUPER_PATTERN[(superCount-1)%10]===1;
   superActive=true; superSave=false; superStartTick=tick;
-  const sb=$('superBanner'); sb.classList.remove('hidden');
+  const banner=$('superBanner'); banner.classList.remove('hidden');
   $('wrap').classList.add('shake');
   setTimeout(()=>$('wrap').classList.remove('shake'),250);
-  setTimeout(()=>sb.classList.add('hidden'),1200);
+  setTimeout(()=>banner.classList.add('hidden'),1200);
   ball.vx=18; ball.vy=(420-ball.y)/60; ball.owner='none';
   trail=[];
   say('SUPER SHOT! '+cp.name+' kicks with full power!','Commentator');
 }
 function switchPlayer(manual){
-  const us=outfield('home').slice().sort((a,b)=>dist(a,ball)-dist(b,ball));
-  if(!us.length) return;
-  let idx=us.findIndex(p=>p.id===controlledId);
-  const next= manual ? us[(idx+1)%us.length] : us[0];
+  const nearby=outfield('home').slice().sort((a,b)=>dist(a,ball)-dist(b,ball));
+  if(!nearby.length) return;
+  let cur=nearby.findIndex(p=>p.id===controlledId);
+  const next= manual ? nearby[(cur+1)%nearby.length] : nearby[0];
   if(next.id!==controlledId){
     controlledId=next.id; switchCooldown=45;
     if(manual) say('Switch player: '+next.name+' #'+next.num+' is now controlled.',next.name);
@@ -1120,8 +1139,8 @@ function startAutoChase(){
        nothing; only when you already ARE the carrier is there nothing
        to chase. The keeper is never handed over (he holds the ball, then
        distributes and control jumps to the receiver). */
-    const car=carrier();
-    if(car && car.team==='home' && car.num!==1 && car.id!==controlledId){ controlledId=car.id; switchCooldown=30; say('Auto-chase: '+car.name+' has the ball — you are now controlling them.',car.name); }
+    const holder=carrier();
+    if(holder && holder.team==='home' && holder.num!==1 && holder.id!==controlledId){ controlledId=holder.id; switchCooldown=30; say('Auto-chase: '+holder.name+' has the ball — you are now controlling them.',holder.name); }
     else say('We already have the ball — no need to chase it!','Commentator');
     return;
   }
@@ -1177,13 +1196,13 @@ function goalScored(byHome){
   if(byHome){scoreUs++;}else{scoreThem++;}
   celeb=true; goalTimer=40;
   clearSuperShot();
-  const gb=$('goalBanner'); gb.classList.remove('hidden');
-  gb.textContent= byHome ? 'GOAL! ⚽' : 'CONCEDED! 😖';
+  const banner=$('goalBanner'); banner.classList.remove('hidden');
+  banner.textContent= byHome ? 'GOAL! ⚽' : 'CONCEDED! 😖';
   $('wrap').classList.add('shake');
   setTimeout(()=>$('wrap').classList.remove('shake'),250);
-  const line= byHome ? GOAL_LINES[(scoreUs-1)%GOAL_LINES.length].replace('{name}', controlled().name)
+  const cheer= byHome ? GOAL_LINES[(scoreUs-1)%GOAL_LINES.length].replace('{name}', controlled().name)
                      : CONCEDED_LINES[(scoreThem-1)%CONCEDED_LINES.length].replace('{team}', awayTeam().name);
-  say(line+' Score '+scoreUs+' – '+scoreThem+'.','Commentator');
+  say(cheer+' Score '+scoreUs+' – '+scoreThem+'.','Commentator');
   logEvent(byHome ? 'GOAL! '+controlled().name+' scores ('+scoreUs+' – '+scoreThem+')' : awayTeam().name+' score ('+scoreUs+' – '+scoreThem+')');
   updateHUD();
 }
@@ -1229,12 +1248,12 @@ function soPlacePlayers(){
      centre spot, like a real shootout — the taker at the spot, the keeper
      on his line, the rest out of the way so the kick is a duel. */
   resetPositions(true);
-  const spots=[[640,300],[640,540],[520,360],[760,360],[520,480],[760,480],[440,420],[840,420],[580,300],[700,540]];
-  let si=0;
+  const arc=[[640,300],[640,540],[520,360],[760,360],[520,480],[760,480],[440,420],[840,420],[580,300],[700,540]];
+  let ai=0;
   for(const p of players){
     if(p.num===1) continue; /* keepers stay on their lines */
     if(shootout && (p.id===soTaker('home').id || p.id===soTaker('away').id)) continue; /* the two #10s stay where their kicks put them */
-    const s=spots[si++%spots.length]; p.x=s[0]; p.y=s[1]; p.px=p.x; p.py=p.y;
+    const spot=arc[ai++%arc.length]; p.x=spot[0]; p.y=spot[1]; p.px=p.x; p.py=p.y;
   }
 }
 function openShootout(){
@@ -1282,47 +1301,47 @@ function setupShootoutKick(){
      his line in the centre (he only picks his side once the kick is
      taken — on your kick his dive is the fixed pattern, on their kick
      it is the dive YOU pick). */
-  const so=shootout, home=so.turn==='home';
-  const taker=soTaker(so.turn), gk=soGk(home?'away':'home');
-  const spot=home?SO_SPOT_HOME:SO_SPOT_AWAY;
-  taker.x=spot.x; taker.y=spot.y; taker.px=taker.x; taker.py=taker.y;
-  taker.fx=home?1:-1; taker.fy=0; /* home shoots at the right goal, away at the left */
-  ball.x=taker.x+taker.fx*16; ball.y=taker.y+4; ball.vx=0; ball.vy=0; ball.owner=so.turn;
+  const s=shootout, isHome=s.turn==='home';
+  const kicker=soTaker(s.turn), keeper=soGk(isHome?'away':'home');
+  const mark=isHome?SO_SPOT_HOME:SO_SPOT_AWAY;
+  kicker.x=mark.x; kicker.y=mark.y; kicker.px=kicker.x; kicker.py=kicker.y;
+  kicker.fx=isHome?1:-1; kicker.fy=0; /* home shoots at the right goal, away at the left */
+  ball.x=kicker.x+kicker.fx*16; ball.y=kicker.y+4; ball.vx=0; ball.vy=0; ball.owner=s.turn;
   prevBall.x=ball.x; prevBall.y=ball.y;
-  gk.x=home?1072:212; gk.y=420; /* keeper on his line, centre */
-  so.aimZone='centre'; so.diveZone='centre'; so.aiAim=null;
-  so.phase=home?'aim':'dive';
-  so.flight=null; so.result='';
+  keeper.x=isHome?1072:212; keeper.y=420; /* keeper on his line, centre */
+  s.aimZone='centre'; s.diveZone='centre'; s.aiAim=null;
+  s.phase=isHome?'aim':'dive';
+  s.flight=null; s.result='';
   carrierSinceTick=tick;
   updateShootoutUI();
 }
 function updateShootoutUI(){
-  const so=shootout; if(!so) return;
-  if(so.practice){
+  const s=shootout; if(!s) return;
+  if(s.practice){
     /* practice tally: goals from kicks, plus the best scoring streak — no
        rounds, no away row that matters, no winner to decide. */
-    $('soScoreTxt').textContent=so.homeScored+' goals from '+so.homeKicks+' kicks';
-    $('soRound').textContent='Practice penalties • Best streak '+so.bestStreak+' in a row';
+    $('soScoreTxt').textContent=s.homeScored+' goals from '+s.homeKicks+' kicks';
+    $('soRound').textContent='Practice penalties • Best streak '+s.bestStreak+' in a row';
   } else {
-    $('soScoreTxt').textContent=so.homeScored+' – '+so.awayScored;
-    const round=(so.turn==='home'?so.homeKicks:so.awayKicks)+1;
-    $('soRound').textContent=(so.sudden?'Sudden death — round '+round:'Round '+round+' of '+SO_ROUNDS)+' • '+(so.phase==='done'?'Shootout over':(so.turn==='home'?'Your kick':'Their kick'));
+    $('soScoreTxt').textContent=s.homeScored+' – '+s.awayScored;
+    const round=(s.turn==='home'?s.homeKicks:s.awayKicks)+1;
+    $('soRound').textContent=(s.sudden?'Sudden death — round '+round:'Round '+round+' of '+SO_ROUNDS)+' • '+(s.phase==='done'?'Shootout over':(s.turn==='home'?'Your kick':'Their kick'));
   }
-  $('soHomeKicks').textContent=homeTeam().name+': '+soDots(so.homeLog);
-  $('soAwayKicks').textContent=awayTeam().name+': '+soDots(so.awayLog);
-  const ph=so.phase;
-  $('soAimBtns').classList.toggle('hidden', ph!=='aim');
-  $('soDiveBtns').classList.toggle('hidden', ph!=='dive');
-  $('btnSoKick').classList.toggle('hidden', ph!=='aim' && ph!=='dive');
-  $('btnSoNext').classList.toggle('hidden', ph!=='result');
-  $('btnSoKick').textContent= ph==='aim' ? '⚽ Take the kick (Space)' : '▶ Let them kick (Space)';
-  $('soAimTxt').textContent= ph==='aim' ? ('Aim: '+so.aimZone.toUpperCase()+' — the keeper dives on a fixed pattern, beat him by aiming where he is not'+(soIsWild('home',so.aimZone)?' — ⚠ this is a WILD kick: a corner now flies over the bar!':'')) : ph==='dive' ? ('Your keeper dives: '+so.diveZone.toUpperCase()+' — pick where he goes, then let them kick') : '';
+  $('soHomeKicks').textContent=homeTeam().name+': '+soDots(s.homeLog);
+  $('soAwayKicks').textContent=awayTeam().name+': '+soDots(s.awayLog);
+  const phase=s.phase;
+  $('soAimBtns').classList.toggle('hidden', phase!=='aim');
+  $('soDiveBtns').classList.toggle('hidden', phase!=='dive');
+  $('btnSoKick').classList.toggle('hidden', phase!=='aim' && phase!=='dive');
+  $('btnSoNext').classList.toggle('hidden', phase!=='result');
+  $('btnSoKick').textContent= phase==='aim' ? '⚽ Take the kick (Space)' : '▶ Let them kick (Space)';
+  $('soAimTxt').textContent= phase==='aim' ? ('Aim: '+s.aimZone.toUpperCase()+' — the keeper dives on a fixed pattern, beat him by aiming where he is not'+(soIsWild('home',s.aimZone)?' — ⚠ this is a WILD kick: a corner now flies over the bar!':'')) : phase==='dive' ? ('Your keeper dives: '+s.diveZone.toUpperCase()+' — pick where he goes, then let them kick') : '';
   for(const z of ['left','centre','right']){
     const suf=z==='left'?'L':z==='centre'?'C':'R';
-    $('btnSoAim'+suf).classList.toggle('sel', so.aimZone===z);
-    $('btnSoDive'+suf).classList.toggle('sel', so.diveZone===z);
+    $('btnSoAim'+suf).classList.toggle('sel', s.aimZone===z);
+    $('btnSoDive'+suf).classList.toggle('sel', s.diveZone===z);
   }
-  $('soMsg').textContent= ph==='result' ? so.result : ph==='aim' ? (so.practice ? (homeTeam().captain+' steps up for practice kick '+(so.homeKicks+1)+'.') : (homeTeam().captain+' steps up for kick '+(so.homeKicks+1)+' of '+SO_ROUNDS+'.')) : ph==='dive' ? (awayTeam().captain+' steps up — where does your keeper dive?') : '';
+  $('soMsg').textContent= phase==='result' ? s.result : phase==='aim' ? (s.practice ? (homeTeam().captain+' steps up for practice kick '+(s.homeKicks+1)+'.') : (homeTeam().captain+' steps up for kick '+(s.homeKicks+1)+' of '+SO_ROUNDS+'.')) : phase==='dive' ? (awayTeam().captain+' steps up — where does your keeper dive?') : '';
 }
 function setShootoutAim(zone){ if(!shootout || shootout.phase!=='aim') return; shootout.aimZone=zone; updateShootoutUI(); }
 function setShootoutDive(zone){ if(!shootout || shootout.phase!=='dive') return; shootout.diveZone=zone; const gk=soGk('home'); gk.y=soZoneY(zone); /* the keeper shuffles to your pick at once, so you see where he will dive */ updateShootoutUI(); }
@@ -1333,22 +1352,22 @@ function takeShootoutKick(){
      for real through shootoutStep(), where the normal tryGkSave decides
      the save by geometry. All this does is pick the aim and kick it. */
   const so=shootout; if(!so || (so.phase!=='aim' && so.phase!=='dive') || shootoutFlight) return;
-  const home=so.turn==='home';
-  let aimY;
-  if(home){
-    aimY= soIsWild('home', so.aimZone) ? SO_MISS_Y[so.aimZone] : soZoneY(so.aimZone);
+  const isHome=so.turn==='home';
+  let targetY;
+  if(isHome){
+    targetY= soIsWild('home', so.aimZone) ? SO_MISS_Y[so.aimZone] : soZoneY(so.aimZone);
   } else {
     so.aiAim=SO_AI_AIM[so.awayKicks%SO_AI_AIM.length];
-    aimY= soIsWild('away', so.aiAim) ? SO_MISS_Y[so.aiAim] : soZoneY(so.aiAim);
+    targetY= soIsWild('away', so.aiAim) ? SO_MISS_Y[so.aiAim] : soZoneY(so.aiAim);
   }
-  so.flight={diveZone: home ? SO_GK_DIVE[so.homeKicks%SO_GK_DIVE.length] : so.diveZone, aimY};
-  kickBall(home?1100:180, aimY, SO_KICK_POWER);
+  so.flight={diveZone: isHome ? SO_GK_DIVE[so.homeKicks%SO_GK_DIVE.length] : so.diveZone, aimY:targetY};
+  kickBall(isHome?1100:180, targetY, SO_KICK_POWER);
   /* the ball leaves the taker's feet — from here it is a loose ball, so
      the normal loose-ball rules would apply if step() ran; it does not
      (state is 'shootout'), shootoutStep() flies it instead. */
   so.phase='flight'; shootoutFlight=true; shootoutFlightTick=0;
   updateShootoutUI();
-  say((home?homeTeam().captain:awayTeam().captain)+' shoots...','Commentator');
+  say((isHome?homeTeam().captain:awayTeam().captain)+' shoots...','Commentator');
 }
 function shootoutStep(){
   /* one tick of a penalty in flight: the ball flies straight with the
@@ -1358,12 +1377,12 @@ function shootoutStep(){
      zone saves it and any other dive lets it in. Resolves the kick the
      moment the ball is caught, crosses the line, or stops. */
   if(!shootout || !shootoutFlight) return;
-  const so=shootout, home=so.turn==='home';
+  const s=shootout, isHome=s.turn==='home';
   tick++; shootoutFlightTick++;
-  const gk=soGk(home?'away':'home');
-  const diveY=soZoneY(so.flight.diveZone);
+  const gk=soGk(isHome?'away':'home');
+  const diveY=soZoneY(s.flight.diveZone);
   gk.y+=clamp(diveY-gk.y, -SO_GK_DIVE_SPEED, SO_GK_DIVE_SPEED);
-  gk.x=home?1072:212;
+  gk.x=isHome?1072:212;
   /* ball flight: same straight-line + fixed-step friction as step() */
   let spd=Math.hypot(ball.vx,ball.vy);
   const ux=spd>0?ball.vx/spd:0, uy=spd>0?ball.vy/spd:0;
@@ -1372,10 +1391,10 @@ function shootoutStep(){
   ball.x+=ball.vx; ball.y+=ball.vy;
   ballRot+=spd*0.9;
   /* the keeper's save, judged by the same geometry as the match */
-  const goalX=home?1084:196, dir=home?1:-1;
+  const goalX=isHome?1084:196, dir=isHome?1:-1;
   if(tryGkSave(gk, goalX, dir)){ resolveShootoutKick('save'); return; }
   /* crossed the line? inside the mouth = goal, outside = wide */
-  if(home ? ball.x>=1084 : ball.x<=196){
+  if(isHome ? ball.x>=1084 : ball.x<=196){
     if(ball.y>GOAL.y0 && ball.y<GOAL.y1) resolveShootoutKick('goal');
     else resolveShootoutKick('miss');
     return;
@@ -1387,18 +1406,18 @@ function resolveShootoutKick(outcome){
      The match score is untouched — this is the shootout's own score. */
   const so=shootout, diveZone=so.flight?so.flight.diveZone:null;
   shootoutFlight=false; so.flight=null;
-  const home=so.turn==='home';
-  if(home){ so.homeKicks++; so.homeLog.push(outcome); if(outcome==='goal') so.homeScored++; }
+  const isHome=so.turn==='home';
+  if(isHome){ so.homeKicks++; so.homeLog.push(outcome); if(outcome==='goal') so.homeScored++; }
   else { so.awayKicks++; so.awayLog.push(outcome); if(outcome==='goal') so.awayScored++; }
   /* practice streak: consecutive goals, reset by a save or a miss — the
      best streak is the number to beat next time. */
   if(so.practice){ if(outcome==='goal'){ so.streak++; so.bestStreak=Math.max(so.bestStreak, so.streak); } else so.streak=0; }
   so.phase='result';
-  const taker=home?homeTeam().captain:awayTeam().captain;
+  const scorer=isHome?homeTeam().captain:awayTeam().captain;
   const scoreTxt='Shootout '+so.homeScored+' – '+so.awayScored+'.';
-  if(outcome==='goal') so.result='⚽ GOAL! '+taker+' scores! '+(home?'The keeper dived '+diveZone+' — wrong way! ':'Your keeper dived '+diveZone+' — wrong way! ')+scoreTxt;
-  else if(outcome==='save') so.result='🧤 SAVED! The '+(home?awayTeam().name:homeTeam().name)+' keeper dives '+diveZone+' and catches '+taker+'’s penalty! '+scoreTxt;
-  else so.result='😖 WIDE! '+taker+' blazes it over the bar! '+scoreTxt;
+  if(outcome==='goal') so.result='⚽ GOAL! '+scorer+' scores! '+(isHome?'The keeper dived '+diveZone+' — wrong way! ':'Your keeper dived '+diveZone+' — wrong way! ')+scoreTxt;
+  else if(outcome==='save') so.result='🧤 SAVED! The '+(isHome?awayTeam().name:homeTeam().name)+' keeper dives '+diveZone+' and catches '+scorer+'’s penalty! '+scoreTxt;
+  else so.result='😖 WIDE! '+scorer+' blazes it over the bar! '+scoreTxt;
   logEvent(so.result); /* the feed tells the shootout story kick by kick */
   updateShootoutUI();
   say(so.result,'Commentator');
@@ -1423,13 +1442,13 @@ function shootoutDecided(){
   return null;
 }
 function shootoutNext(){
-  const so=shootout; if(!so || so.phase!=='result') return;
-  if(so.practice){ so.result=''; setupShootoutKick(); return; } /* practice: another kick for you, same taker, no rounds, no winner */
+  const s=shootout; if(!s || s.phase!=='result') return;
+  if(s.practice){ s.result=''; setupShootoutKick(); return; } /* practice: another kick for you, same taker, no rounds, no winner */
   const winner=shootoutDecided();
   if(winner){ endShootout(winner==='home'); return; }
   /* next kick: alternate, home first each round */
-  so.turn= so.turn==='home' ? 'away' : 'home';
-  so.result='';
+  s.turn= s.turn==='home' ? 'away' : 'home';
+  s.result='';
   setupShootoutKick();
 }
 function endShootout(homeWon){
@@ -1465,32 +1484,32 @@ function quitShootout(){
   else showDrawScreen();
 }
 function shootoutKey(ev){
-  const so=shootout; if(!so) return;
+  const s=shootout; if(!s) return;
   const k=ev.key;
   if(k==='Escape'){ quitShootout(); return; }
-  if(so.phase==='aim'){
+  if(s.phase==='aim'){
     if(k==='ArrowLeft'||k==='a'||k==='A') setShootoutAim('left');
     else if(k==='ArrowRight'||k==='d'||k==='D') setShootoutAim('right');
     else if(k==='ArrowUp'||k==='w'||k==='W'||k==='ArrowDown'||k==='s'||k==='S') setShootoutAim('centre');
     else if(k===' '||k==='Enter') takeShootoutKick();
-  } else if(so.phase==='dive'){
+  } else if(s.phase==='dive'){
     if(k==='ArrowLeft'||k==='a'||k==='A') setShootoutDive('left');
     else if(k==='ArrowRight'||k==='d'||k==='D') setShootoutDive('right');
     else if(k==='ArrowUp'||k==='w'||k==='W'||k==='ArrowDown'||k==='s'||k==='S') setShootoutDive('centre');
     else if(k===' '||k==='Enter') takeShootoutKick();
-  } else if(so.phase==='result'){
+  } else if(s.phase==='result'){
     if(k===' '||k==='Enter') shootoutNext();
   }
 }
-function movePlayer(p,tx,ty,sp){
+function movePlayer(p,tx,ty,speed){
   const d=Math.hypot(tx-p.x,ty-p.y);
   /* NES 8-direction target, but fast + responsive like Febyano wants:
      velocity eases toward the target speed (factor 0.5, ~2-3 ticks) instead
      of teleporting — quick to start, quick to stop, never stiff. */
-  const dir=d>6?nesDir(tx-p.x,ty-p.y):{x:0,y:0};
-  const txv=dir.x*sp, tyv=dir.y*sp;
-  p.vx+=(txv-p.vx)*0.5; p.vy+=(tyv-p.vy)*0.5;
-  if(d>6){ p.fx=dir.x; p.fy=dir.y; }
+  const step=d>6?nesDir(tx-p.x,ty-p.y):{x:0,y:0};
+  const wantX=step.x*speed, wantY=step.y*speed;
+  p.vx+=(wantX-p.vx)*0.5; p.vy+=(wantY-p.vy)*0.5;
+  if(d>6){ p.fx=step.x; p.fy=step.y; }
   p.x=clamp(p.x+p.vx,PITCH.x0,PITCH.x1); p.y=clamp(p.y+p.vy,PITCH.y0,PITCH.y1);
   const spd=Math.hypot(p.vx,p.vy);
   p.moving=spd>0.4;
@@ -1502,26 +1521,26 @@ function movePlayer(p,tx,ty,sp){
 function step(){
   if(state!=='playing'||paused) return;
   tick++;
-  /* possession change = carrier shield starts: whoever just got the ball
-     (steal, pass received, loose-ball pickup, kick-off) cannot be stolen
-     from for STEAL_SHIELD_TICKS. Detected here so every owner change,
-     wherever it happens, is caught. */
+  /* A change of possession starts the carrier's steal shield: whoever
+     just picked the ball up (steal, pass, loose ball, kick-off) cannot
+     be robbed for STEAL_SHIELD_TICKS. Spotted here, so every kind of
+     owner change, no matter where it happens, is caught. */
   if(ball.owner!==lastOwnerSeen){ lastOwnerSeen=ball.owner; carrierSinceTick=tick; }
-  /* snapshot for render interpolation: previous sim positions, so the
-     renderer can draw smoothly between ticks */
+  /* Remember where everyone was, so the renderer can blend smoothly
+     between the previous tick and this one. */
   for(const p of players){ p.px=p.x; p.py=p.y; }
   prevBall.x=ball.x; prevBall.y=ball.y;
-  /* who was controlled at the start of this tick: if control auto-switches
-     mid-tick (ball stolen), that player already moved as the controlled
-     player this tick — the AI loop below must NOT move them a second time
-     in the same tick (that double-move was a +6.72px jump in one tick). */
+  /* Remember who was controlled when the tick began: if control flips
+     mid-tick (a steal), that player already moved as the controlled
+     player this tick, so the AI pass below must not move them again
+     in the same tick (that second move was a +6.72px jump in one tick). */
   const wasControlledId=controlledId;
   if(switchCooldown>0) switchCooldown--;
-  /* PERF: the steal-cooldown map is keyed by player id (max 22 entries),
-     but stale entries must not linger forever — prune expired ones once
-     a second so the map never grows past the roster. */
+  /* The steal-cooldown map is keyed by player id (at most 22 entries),
+     but old entries must not pile up forever, so once a second we
+     throw away the expired ones and the map never outgrows the roster. */
   if(tick%60===0){ for(const k in stealCooldownById){ if(stealCooldownById[k]<=tick) delete stealCooldownById[k]; } }
-  if(ball.owner==='home') stPossUs++; else if(ball.owner==='away') stPossThem++; /* match report: possession, one tick per team per tick the ball is owned */
+  if(ball.owner==='home') stPossUs++; else if(ball.owner==='away') stPossThem++; /* match report: one possession tick per team per tick the ball is owned */
   if(passLineTimer>0){ passLineTimer--; if(passLineTimer===0) $('passLine').setAttribute('opacity','0'); }
   if(gkDiveHome>0) gkDiveHome--;
   if(gkDiveAway>0) gkDiveAway--;
@@ -1536,36 +1555,36 @@ function step(){
     }
   }
   for(const p of players) if(p.kick>0) p.kick--;
-  /* controlled player movement: WASD or Arrow keys, both work */
+  /* Move the controlled player: WASD or arrow keys, both work. */
   const cp=controlled();
   let dx=0,dy=0;
   if(keys['ArrowLeft']||keys['a'])dx-=1; if(keys['ArrowRight']||keys['d'])dx+=1;
   if(keys['ArrowUp']||keys['w'])dy-=1; if(keys['ArrowDown']||keys['s'])dy+=1;
-  /* AUTO-CHASE (Z): while active, the controlled player runs at the ball
-     by himself at sprint speed — pressing any movement key cancels it
-     and hands control back to you. */
+  /* AUTO-CHASE (Z): while it runs, the controlled player sprints at the
+     ball on his own. Pressing any movement key cancels it and hands
+     control back to you. */
   if(autoChase){
-    if(dx||dy){ autoChase=false; autoChaseId=null; switchCooldown=45; /* keep control on the chaser for a moment after cancelling: without this the smart auto-switch (ball still away) jumps control to the nearest teammate on the very next tick, so the movement key you just pressed moves a DIFFERENT player — "gerakan jadi error berantakan" */ say('Auto-chase off — back to manual control.','Commentator'); }
-    /* run at the CARRIER when the opponent holds the ball (not the ball
-       itself — same deadlock as the presser: the ball sits 16px ahead of
+    if(dx||dy){ autoChase=false; autoChaseId=null; switchCooldown=45; /* hold control on the chaser for a moment after cancelling: without this the smart auto-switch (ball still away) jumps control to the nearest teammate on the very next tick, so the movement key you just pressed moves a DIFFERENT player — "gerakan jadi error berantakan" */ say('Auto-chase off — back to manual control.','Commentator'); }
+    /* Chase the CARRIER while the opponent holds the ball (not the ball
+       itself — the same trap as the presser: the ball sits 16px ahead of
        the carrier, so running at the ball leaves the chaser facing away
        from the carrier and the steal facing check fails forever). When
-       the ball is loose there is no carrier, so run at the ball. */
+       the ball is loose there is no carrier, so chase the ball. */
     else { const tgt=ball.owner==='away'?carrier():null; const ad=nesDir((tgt?tgt.x:ball.x)-cp.x, (tgt?tgt.y:ball.y)-cp.y); dx=ad.x; dy=ad.y; }
   }
   const sprinting=(autoChase || (keys['ShiftLeft']||keys['ShiftRight']||keys['Shift'])) && cp.stamina>0 && (dx||dy);
   cp.sprinting=sprinting;
-  /* Febyano: fast + responsive, not stiff — 8 directions, but the player
-     accelerates to full speed in 2-3 ticks and stops in 2-3 ticks
-     (velocity eases with factor 0.55). Direction changes feel instant. */
+  /* Febyano: quick and responsive, not stiff — 8 directions, reaching
+     full speed in 2-3 ticks and stopping in 2-3 ticks (velocity eases
+     with factor 0.55). Turning feels instant. */
   const dir=(dx||dy)?nesDir(dx,dy):{x:0,y:0};
   /* CATCH-UP (Febyano: the corner chase never caught the carrier — the
      carrier dribbles away at ~0.95px/tick plus separation pushes from the
      crowd, ~1.5px/tick effective, while the chaser sprinted at 1.6, so
      the gap stayed ~26px for the whole 240-tick chase and the steal
      (range 18px) could never fire). While chasing only, the chaser runs
-     at 2.0px/tick (sprint x1.25), so a tail-chase actually closes. Normal
-     speed 1 (walk 60px/s, sprint 96px/s) is untouched. */
+     at 2.0px/tick (sprint x1.25), so a tail-chase actually closes.
+     Normal speed 1 (walk 60px/s, sprint 96px/s) is untouched. */
   const sp=cp.speed*(sprinting?1.6:1)*(autoChase?1.25:1);
   const txv=dir.x*sp, tyv=dir.y*sp;
   cp.vx+=(txv-cp.vx)*0.55; cp.vy+=(tyv-cp.vy)*0.55;
@@ -1582,27 +1601,27 @@ function step(){
       if(ball.owner==='home' && carrier()===cp) gainSkill(0.4); /* sprint dribble fills skill */
     } else cp.stamina=clamp(cp.stamina+0.3,0,100);
   } else { cp.sprinting=false; cp.stamina=clamp(cp.stamina+0.3,0,100); }
-  /* charging the power bar */
+  /* Filling the power bar. */
   /* Febyano: power bar fills in ~2s — 50% after 1s, 100% after 2s
      (inside his 1-3s window). Rate is +100/120 per tick at 60 ticks/s.
      Was +2/tick (full in ~0.83s, too fast to aim). Power mapping stays
      10-24: low power = placed shot, full power = hard shot that scores. */
   if(charging) chargePower=Math.min(100,chargePower+100/120);
-  /* smart auto-switch: when the opponent gains the ball, or when the ball is
-     loose and the controlled player is far away — control jumps to the
-     teammate nearest the ball, so you are never stuck far from the ball */
+  /* Smart auto-switch: when the opponent takes the ball, or when the ball
+     is loose and the controlled player is far away, control jumps to the
+     teammate nearest the ball, so you are never stuck far from the ball. */
   if(switchCooldown===0 && !autoChase){
     const nearHome=outfield('home').slice().sort((a,b)=>dist(a,ball)-dist(b,ball))[0];
     if(ball.owner==='away') switchPlayer(false);
     else if(ball.owner==='none' && nearHome && dist(controlled(),ball)>220 && dist(nearHome,ball)<dist(controlled(),ball)-80) switchPlayer(false);
   }
-  /* AUTO-CHASE end: the team wins the ball back (success), control
-     switches away from the chaser, the match ends / a goal is scored, or
+  /* AUTO-CHASE ends when: the team wins the ball back (success), control
+     moves away from the chaser, the match ends or a goal is scored, or
      the chase times out — 240 ticks (4s) on a WILL-GET attempt (the
      chaser needs time to run the ball down at speed 1), 150 ticks (2.5s)
      on a WILL-FAIL attempt (he gives up and the opponent gets away).
      The smart auto-switch above is skipped while chasing, so it can
-     never yank control away from the chaser mid-chase. */
+     never pull control away from the chaser mid-chase. */
   if(autoChase){
     const chaser=players.find(p=>p.id===autoChaseId);
     if(goalTimer>0 || state!=='playing'){ autoChase=false; autoChaseId=null; }
@@ -1610,18 +1629,18 @@ function step(){
     else if(!chaser || controlledId!==autoChaseId){ autoChase=false; autoChaseId=null; }
     else if(tick-autoChaseStartTick>(autoChaseWillGet?240:150)){ stealCooldownById[autoChaseId]=tick+60; /* the opponent got away cleanly — without this, the chaser (standing on the carrier when the chase ends) would win the ball back with a normal steal on the very next tick, which would make the 50% outcome meaningless */ autoChase=false; autoChaseId=null; switchCooldown=45; /* keep control on the chaser after the chase ends, so the smart auto-switch cannot yank it to another player the next tick */ say('Auto-chase: missed! The opponent got away.','Commentator'); }
   }
-  /* ball: dribbles glued to the carrier's feet, same speed as the carrier */
+  /* The ball: glued to the carrier's feet, travelling at the carrier's speed. */
   const car=carrier();
   if(ball.owner!=='none' && car){
-    const ox=ball.x, oy=ball.y;
+    const oldBx=ball.x, oldBy=ball.y;
     ball.x=car.x+car.fx*16; ball.y=car.y+car.fy*10+4;
     ball.vx=0; ball.vy=0;
-    const moved=Math.hypot(ball.x-ox,ball.y-oy);
-    ballRot+=moved*0.9; /* ball rolls with the dribble */
+    const rolled=Math.hypot(ball.x-oldBx,ball.y-oldBy);
+    ballRot+=rolled*0.9; /* ball rolls with the dribble */
     if(car.team==='home' && car.x>990 && !inBoxSaid){ inBoxSaid=true; say(car.name+' bursts into the penalty box!','Commentator'); }
     if(car.x<=990) inBoxSaid=false;
   } else if(ball.owner!=='none'){
-    /* owned ball with NO carrier (kick-off: the ball sits at the centre,
+    /* An owned ball with NO carrier (kick-off: the ball sits at the centre,
        70px from the nearest home player; or after a reset): anyone who
        reaches it picks it up, so the ball never sits frozen at the centre
        while the other team's presser stands on it unable to steal it
@@ -1634,23 +1653,23 @@ function step(){
        directions EVERY tick, so even an exactly-aimed shot was bent back
        to due-east on its first tick and flew straight at the keeper.
        Player movement still uses nesDir; the ball keeps its direction. */
-    let spd=Math.hypot(ball.vx,ball.vy);
-    const ux=spd>0?ball.vx/spd:0, uy=spd>0?ball.vy/spd:0;
-    spd=Math.max(0,spd-0.08); /* fixed-step friction: -0.08/tick — BUG FIX (Febyano): was -0.2/tick, which killed every shot before the goal (range = v^2/0.4: power 8 -> 160px, full charge 13 -> 422px, but midfield-to-goal is 444px). Now: power 10 -> 625px, 18 -> 2025px, 24 -> 3600px. */
-    ball.vx=ux*spd; ball.vy=uy*spd;
+    let speed=Math.hypot(ball.vx,ball.vy);
+    const ux=speed>0?ball.vx/speed:0, uy=speed>0?ball.vy/speed:0;
+    speed=Math.max(0,speed-0.08); /* fixed-step friction: -0.08/tick — BUG FIX (Febyano): was -0.2/tick, which killed every shot before the goal (range = v^2/0.4: power 8 -> 160px, full charge 13 -> 422px, but midfield-to-goal is 444px). Now: power 10 -> 625px, 18 -> 2025px, 24 -> 3600px. */
+    ball.vx=ux*speed; ball.vy=uy*speed;
     ball.x+=ball.vx; ball.y+=ball.vy;
-    ballRot+=spd*0.9; /* ball rolls as it travels */
-    if(spd<=0.2){ball.vx=0;ball.vy=0;}
+    ballRot+=speed*0.9; /* ball rolls as it travels */
+    if(speed<=0.2){ball.vx=0;ball.vy=0;}
     if(superActive){
       trail.push({x:ball.x-ball.vx*1.5,y:ball.y-ball.vy*1.5});
       if(trail.length>6) trail.shift();
-      /* keeper save on the deterministic miss pattern */
+      /* Keeper save on the deterministic miss pattern. */
       if(!superWillScore && ball.x>1000){
         clearSuperShot(); superSave=true; gkDiveAway=20;
         ball.vx=0; ball.vy=0; ball.owner='away';
-        /* hand the ball to the keeper's feet: the old code left it loose
+        /* Put the ball at the keeper's feet: the old code left it loose
            at x>1000 with no carrier in range, so the keeper never picked
-           it up and the ball sat frozen in midfield after the save */
+           it up and the ball sat frozen in midfield after the save. */
         const gkA=players.find(p=>p.id==='a0'); ball.x=gkA.x; ball.y=gkA.y;
         say('SAVED! The '+awayTeam().name+' keeper was already in the ball\'s path and saved the Super Shot!','Commentator');
       }
@@ -1668,11 +1687,11 @@ function step(){
         break;
       }
     }
-    /* goalkeeper saves: a shot on target is caught when the keeper is
-       close to where it will cross the line (fair rate, not a wall) */
-    const gkH2=players.find(p=>p.id==='h0'), gkA2=players.find(p=>p.id==='a0');
-    tryGkSave(gkH2,196,-1);
-    tryGkSave(gkA2,1084,1);
+    /* Goalkeeper saves: a shot on target is caught when the keeper is
+       close to where it will cross the line (fair rate, not a wall). */
+    const homeGk=players.find(p=>p.id==='h0'), awayGk=players.find(p=>p.id==='a0');
+    tryGkSave(homeGk,196,-1);
+    tryGkSave(awayGk,1084,1);
     if(ball.x<=196 && ball.y>GOAL.y0 && ball.y<GOAL.y1){ goalScored(false); ball.x=640; ball.y=420; ball.vx=0; ball.vy=0; ball.owner='none'; snapPrev(); return; }
     if(ball.x>=1084 && ball.y>GOAL.y0 && ball.y<GOAL.y1){ goalScored(true); ball.x=640; ball.y=420; ball.vx=0; ball.vy=0; ball.owner='none'; snapPrev(); return; }
     /* BUG FIX (Febyano: AI never scored): the pitch-edge bounce wall used
@@ -1704,7 +1723,7 @@ function step(){
       for(const p of players){ if(dist(p,ball)<26 && (tick-lastKickTick>15 || p.team===lastKickTeam)){ ball.vx=0; ball.vy=0; ball.owner=p.team; carrierSinceTick=tick; break; } }
     }
     if(ball.vx===0&&ball.vy===0){
-      /* pickup radius 26px (was 20): a ball that stops just short of its
+      /* Pickup radius 26px (was 20): a ball that stops just short of its
          receiver (e.g. after a goal kick) still gets picked up instead of
          sitting loose in midfield. The new carrier gets the steal shield
          straight away. */
@@ -1732,7 +1751,7 @@ function step(){
       let tx=p.hx, ty=p.hy, sp=p.speed*0.55;
       const rank=sorted.indexOf(p), sRank=sup.indexOf(p);
       if(ball.owner===side){
-        /* attacking: the CARRIER dribbles at the opponent's goal (BUG FIX,
+        /* Attacking: the CARRIER dribbles at the opponent's goal (BUG FIX,
            Febyano: AI never shot — the carrier's target used to default to
            its home position, so the AI walked backwards to its formation
            spot and never reached the box). Support runs into open space. */
@@ -1752,7 +1771,7 @@ function step(){
         if(rank===0){ tx=ball.x; ty=ball.y; sp=p.speed*0.95; } /* chaser */
         else if(rank===1){ tx=ball.x+(p.hx-ball.x)*0.35; ty=ball.y+(p.hy-ball.y)*0.35; sp=p.speed*0.7; } /* support at a distance */
       } else {
-        /* defending: press + mark */
+        /* Defending: press + mark. */
         if(rank===0){ tx=car?car.x:ball.x; ty=car?car.y:ball.y; sp=p.speed*0.95; } /* presser — run at the CARRIER, not the ball: the ball sits 16px ahead of the carrier, so running at the ball puts the presser in front of the carrier facing away from him, and the steal facing check then fails forever (deadlock: presser frozen 5px from the ball, facing the ball, carrier behind him — found by sim-ai-gk after the pile-up fix shifted the trajectories) */
         else if(rank<=2){
           const foes=outfield(ball.owner).slice().sort((a,b)=>dist(a,ball)-dist(b,ball));
@@ -1833,7 +1852,7 @@ function step(){
     const m=Math.hypot(s.x,s.y), cap=3, f=m>cap?cap/m:1; /* total separation per player capped at 3px/tick — no teleport, no shove (was 2px, too weak to break up a box pile-up: players converge at ~0.95px/tick but only separated at 0.5px/tick) */
     p.x=clamp(p.x+s.x*f,PITCH.x0,PITCH.x1); p.y=clamp(p.y+s.y*f,PITCH.y0,PITCH.y1);
   }
-  /* goalkeepers: follow the ball in fixed straight steps along the line, dive in a straight line when a shot comes in (NES).
+  /* Goalkeepers: follow the ball in fixed straight steps along the line, dive in a straight line when a shot comes in (NES).
      GOALKEEPER DISTRIBUTION (BUG FIX, Febyano: the keeper slid down the
      pitch with the ball — "ngelosor kebawah"): when the GK is the carrier
      the ball sits 4px below him, so following it dragged him down
@@ -1867,7 +1886,7 @@ function step(){
   if(!holdANow){ const ty=gkTargetY(gkA); gkA.y+=clamp(ty-gkA.y, gkDiveAway>0?-1.2:-0.3, gkDiveAway>0?1.2:0.3); }
   gkA.x=1072;
   gkH.moving=Math.abs(ball.y-gkH.y)>2; gkA.moving=Math.abs(ball.y-gkA.y)>2;
-  /* steals, both ways, via trySteal() — close + facing + past the shield
+  /* Steals, both ways, via trySteal() — close + facing + past the shield
      + on a fixed pattern (your team 2-of-6 = 33%, the AI 1-of-4 = 25%),
      with a 60-tick cooldown after a failed attempt. Control follows the
      ball when it changes feet. */
@@ -1912,7 +1931,7 @@ function step(){
      pending flag silently. */
   if(ball.owner==='home' && prevOwnerHook!=='home') homeGainPending=true;
   if(ball.owner!=='home') homeGainPending=false;
-  const homeCar=ball.owner==='home' ? carrier() : null;
+  const homeHolder=ball.owner==='home' ? carrier() : null;
   /* FAR HANDOVER (a loose OWNED ball with no carrier in range — the owner
      was already 'home', so no flip is ever seen): the carrier changes AND
      the previous carrier is now far from the ball (>48px, so he cannot
@@ -1920,13 +1939,13 @@ function step(){
      the previous carrier is still within ~16px of the glued ball, so the
      hook stays quiet and control never jumps between teammates crowded
      on the ball. */
-  const prevCar=lastHomeCarrierId ? players.find(p=>p.id===lastHomeCarrierId) : null;
-  const farHandover=!!(homeCar && prevCar && homeCar.id!==lastHomeCarrierId && dist(prevCar,ball)>48);
+  const prevHolder=lastHomeCarrierId ? players.find(p=>p.id===lastHomeCarrierId) : null;
+  const farHandover=!!(homeHolder && prevHolder && homeHolder.id!==lastHomeCarrierId && dist(prevHolder,ball)>48);
   const canHook=!autoChase && switchCooldown===0;
-  if(canHook && homeCar && homeCar.num!==1 && (homeGainPending || farHandover)){
-    if(homeCar.id!==controlledId){
-      controlledId=homeCar.id; switchCooldown=30;
-      say(homeCar.name+' has the ball!',homeCar.name);
+  if(canHook && homeHolder && homeHolder.num!==1 && (homeGainPending || farHandover)){
+    if(homeHolder.id!==controlledId){
+      controlledId=homeHolder.id; switchCooldown=30;
+      say(homeHolder.name+' has the ball!',homeHolder.name);
     }
     homeGainPending=false;
   }
@@ -1938,7 +1957,7 @@ function step(){
      (that swallowed exactly the loose-ball pickup during a chase: Slamet
      picked it up on tick 1 while the chase was still ending). */
   if(canHook){
-    if(homeCar) lastHomeCarrierId=homeCar.id;
+    if(homeHolder) lastHomeCarrierId=homeHolder.id;
     else if(ball.owner!=='home') lastHomeCarrierId=null;
   }
   prevOwnerHook=ball.owner;
